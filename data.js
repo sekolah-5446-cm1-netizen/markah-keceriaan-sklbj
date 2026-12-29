@@ -27,6 +27,7 @@
       padaPin: f => f(true),
       bukaPin: async x => { if (x !== pin) throw { code: 'auth/invalid-credential' }; lapor({ id: 'pin', nama: '', peranan: 'pin' }); },
       tetapkanPin: async x => { pin = x; },
+      tukarLaluan: async () => {},
       masukDemo: () => lapor(pengguna[0]),
       keluar: async () => lapor(TETAMU),
       padaTetapan: f => langgan(() => f(tetapan)),
@@ -131,6 +132,11 @@
         await FB.updateProfile(user, { displayName: nama });
         await ciptaPengguna(user, nama);
       } finally { mendaftar = false; if (auth.currentUser) ikutSaya(auth.currentUser); }
+    },
+    async tukarLaluan(lama, baharu) {
+      const u = auth.currentUser;
+      await FB.reauthenticateWithCredential(u, FB.EmailAuthProvider.credential(u.email, lama));
+      await FB.updatePassword(u, baharu);
     },
     lupa: emel => FB.sendPasswordResetEmail(auth, emel),
     keluar: () => FB.signOut(auth)

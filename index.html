@@ -9,7 +9,7 @@
 <body>
 <header id="kepala"><div class="isi"><img src="logo.png" alt="Lencana SK LB Johnson" width="64" height="64"><div><b>Markah Keceriaan Kelas</b><span>Sekolah Kebangsaan LB Johnson</span></div>
 <div id="akaun"><span id="akaun-nama"></span><button type="button" id="b-masuk" hidden>Pentadbir</button><button type="button" id="b-keluar" hidden>Log keluar</button></div></div></header>
-<nav id="menu" aria-label="Menu utama"><div class="isi"><a href="#dashboard">Dashboard</a><a href="#isi">Isi markah</a><a href="#rekod">Rekod</a><a href="#tetapan" id="m-tetapan" hidden>Tetapan</a><a href="#reset" id="m-reset" hidden>Reset</a></div></nav>
+<nav id="menu" aria-label="Menu utama"><div class="isi"><a href="#dashboard">Dashboard</a><a href="#isi">Isi markah</a><a href="#rekod">Rekod</a><a href="#tetapan" id="m-tetapan" hidden>Tetapan</a><a href="#reset" id="m-reset">Reset</a></div></nav>
 <div id="demo" class="isi" hidden><p><b>Mod demo.</b> Semua kelas dan markah di sini ialah data contoh. Ia hilang apabila halaman dimuat semula. PIN demo: 123456.</p></div>
 <main class="isi">
 <p id="makluman" role="status" hidden></p>
@@ -47,7 +47,8 @@
 <p class="nota">Tahun 1 hingga 3 masuk Tahap 1, dan Tahun 4 hingga 6 masuk Tahap 2 secara automatik.</p>
 <div class="alat"><button class="utama" id="s-simpan">Simpan tetapan</button><button type="button" id="s-penuh">Isi 18 kelas (Tahun 1-6 I, K, P)</button></div></form>
 <div><form id="f-pin" class="panel"><h2>PIN ubah dan padam</h2><p id="pin-status"></p><label for="s-pin">PIN baharu</label><input id="s-pin" autocomplete="off" minlength="6" maxlength="40"><small>Sekurang-kurangnya 6 aksara. PIN lama terus terbatal. PIN tidak boleh dilihat semula, jadi catat dahulu.</small><div class="alat"><button class="utama" id="s-pin-ok">Tetapkan PIN</button></div></form>
-<section class="panel"><h2>Pentadbir</h2><p>Akaun baharu menunggu kelulusan. Pastikan anda kenal orangnya sebelum memberi peranan.</p><div id="pengguna"></div></section></div>
+<section class="panel"><h2>Pentadbir</h2><p>Akaun baharu menunggu kelulusan. Pastikan anda kenal orangnya sebelum memberi peranan.</p><div id="pengguna"></div></section>
+<form id="f-laluan" class="panel"><h2>Tukar kata laluan</h2><p>Akaun: <b id="kl-emel"></b></p><input type="text" id="kl-pengguna" autocomplete="username" hidden><label for="kl-lama">Kata laluan sekarang</label><input id="kl-lama" type="password" autocomplete="current-password"><label for="kl-baru">Kata laluan baharu</label><input id="kl-baru" type="password" autocomplete="new-password" minlength="8"><small>Sekurang-kurangnya 8 aksara.</small><p id="kl-kata" role="status"></p><div class="alat"><button class="utama" id="kl-ok">Tukar kata laluan</button></div></form></div>
 </div></div>
 
 <div data-v="reset" hidden><form id="f-reset" class="panel" autocomplete="off"><h1>Reset markah</h1><p>Padam banyak markah sekali gus, contohnya untuk mula semula atau buang markah percubaan. Senarai kelas, PIN dan akaun tidak terusik.</p>
@@ -58,9 +59,9 @@
 <div id="r-sah" hidden><p class="nota" id="r-kira" role="status"></p><div id="r-akhir"><label for="r-taip">Taip RESET untuk sahkan</label><input id="r-taip" autocapitalize="characters"><small>Salinan CSV dimuat turun dahulu. Selepas itu markah dipadam kekal dan tidak boleh dikembalikan dalam sistem.</small><div class="alat"><button class="bahaya" id="r-ya" disabled>Padam</button></div></div></div></form></div>
 </main>
 
-<dialog id="d-masuk" aria-labelledby="mk-tajuk"><form id="f-masuk"><h2 id="mk-tajuk">Log masuk pentadbir</h2><p>Guru tidak perlu log masuk. Ini untuk tetapan kelas dan PIN sahaja.</p>
+<dialog id="d-masuk" aria-labelledby="mk-tajuk"><form id="f-masuk"><h2 id="mk-tajuk">Log masuk pentadbir</h2><p>Guru tidak perlu log masuk. Ini untuk tetapan kelas, PIN dan reset markah sahaja.</p>
 <div id="mk-nama-k" hidden><label for="mk-nama">Nama penuh</label><input id="mk-nama" maxlength="120" autocomplete="name"></div>
-<label for="mk-emel">Emel</label><input id="mk-emel" type="email" autocomplete="username"><label for="mk-laluan">Kata laluan</label><input id="mk-laluan" type="password" autocomplete="current-password">
+<label for="mk-emel">Emel</label><input id="mk-emel" type="email" autocomplete="username"><label for="mk-laluan">Kata laluan</label><input id="mk-laluan" type="password" autocomplete="current-password"><label class="semak"><input type="checkbox" id="mk-tunjuk"> Tunjuk kata laluan</label>
 <p id="mk-kata" role="status"></p><div class="alat"><button class="utama" id="mk-hantar">Log masuk</button><button type="button" id="mk-tukar">Daftar akaun</button><button type="button" id="mk-lupa">Lupa kata laluan</button><button type="button" data-tutup>Tutup</button></div></form></dialog>
 <dialog id="d-kriteria" aria-labelledby="kr-tajuk"><div class="biru"><h2 id="kr-tajuk">Kriteria Pemarkahan Sebenar</h2><button type="button" data-tutup aria-label="Tutup">&#10005;</button></div><div id="kriteria"></div></dialog>
 <dialog id="d-kelas" aria-labelledby="tk-tajuk"><form id="f-kelas" autocomplete="off"><h2 id="tk-tajuk">Tambah kelas</h2><p>Kelas baharu terus muncul dalam borang untuk semua guru. Hanya pentadbir boleh membuangnya.</p>

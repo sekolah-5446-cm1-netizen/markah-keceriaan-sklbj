@@ -267,7 +267,8 @@
   };
 
   // ---------- log masuk ----------
-  const PESAN = { 'auth/email-already-in-use': 'Emel ini sudah berdaftar. Log masuk sahaja.', 'auth/weak-password': 'Guna kata laluan sekurang-kurangnya 8 aksara.', 'auth/invalid-email': 'Alamat emel tidak sah.', 'auth/too-many-requests': 'Terlalu banyak cubaan. Tunggu beberapa minit.', 'auth/operation-not-allowed': 'Login emel belum dihidupkan dalam Firebase.', 'auth/invalid-credential': 'Emel atau kata laluan tidak betul.', 'auth/wrong-password': 'Emel atau kata laluan tidak betul.', 'auth/user-not-found': 'Emel atau kata laluan tidak betul.' };
+  const SALAH = 'Emel atau kata laluan tidak betul. Kalau lupa, tulis emel dan tekan Lupa kata laluan.';
+  const PESAN = { 'auth/network-request-failed': 'Tiada sambungan internet. Cuba lagi.', 'auth/user-disabled': 'Akaun ini sudah dinyahaktifkan.', 'auth/email-already-in-use': 'Emel ini sudah berdaftar. Log masuk sahaja.', 'auth/weak-password': 'Guna kata laluan sekurang-kurangnya 8 aksara.', 'auth/invalid-email': 'Alamat emel tidak sah.', 'auth/too-many-requests': 'Terlalu banyak cubaan. Tunggu beberapa minit.', 'auth/operation-not-allowed': 'Login emel belum dihidupkan dalam Firebase.', 'auth/invalid-credential': SALAH, 'auth/wrong-password': SALAH, 'auth/user-not-found': SALAH };
   const kata = t => { $('mk-kata').textContent = t; }, gagal = x => { console.error(x); kata(PESAN[x?.code] || 'Tidak berjaya. Semak internet dan cuba lagi.'); };
   $('f-buka').onsubmit = async e => {
     e.preventDefault(); $('pin-ok').disabled = true; $('pin-kata').textContent = 'Sebentar...';
@@ -277,10 +278,27 @@
   $('d-pin').onclose = () => { selepasPin = null; };
   let daftar = false;
   const mod = d => { daftar = d; $('mk-nama-k').hidden = !d; $('mk-lupa').hidden = d; $('mk-tajuk').textContent = d ? 'Daftar akaun' : 'Log masuk pentadbir'; $('mk-hantar').textContent = d ? 'Daftar' : 'Log masuk'; $('mk-tukar').textContent = d ? 'Sudah ada akaun' : 'Daftar akaun'; $('mk-laluan').autocomplete = d ? 'new-password' : 'current-password'; kata(''); };
-  $('b-masuk').onclick = () => { if (D.demo) return D.masukDemo(); mod(false); $('d-masuk').showModal(); };
+  let tujuan = ''; // halaman yang dibuka sebaik sahaja login berjaya
+  function mintaMasuk(ke) { tujuan = ke; if (D.demo) return D.masukDemo(); mod(false); $('mk-laluan').value = ''; $('mk-tunjuk').checked = false; $('mk-laluan').type = 'password'; $('d-masuk').showModal(); }
+  $('b-masuk').onclick = () => mintaMasuk('');
+  $('m-reset').onclick = e => {
+    if (pentadbir()) return;
+    e.preventDefault();
+    if (saya.peranan === 'menunggu') return maklum('Akaun anda belum diluluskan oleh pentadbir.');
+    mintaMasuk('reset');
+  };
+  $('mk-tunjuk').onchange = () => { $('mk-laluan').type = $('mk-tunjuk').checked ? 'text' : 'password'; };
+  $('f-laluan').onsubmit = async e => {
+    e.preventDefault(); const lama = $('kl-lama').value, baru = $('kl-baru').value, tulis = t => { $('kl-kata').textContent = t; };
+    if (!lama || !baru) return tulis('Isi kedua-dua ruang dahulu.');
+    if (baru.length < 8) return tulis(PESAN['auth/weak-password']);
+    $('kl-ok').disabled = true; tulis('Sebentar...');
+    try { await D.tukarLaluan(lama, baru); $('f-laluan').reset(); $('kl-pengguna').value = saya.emel; tulis(''); maklum('Kata laluan sudah ditukar.'); } catch (x) { console.error(x); tulis(['auth/invalid-credential', 'auth/wrong-password'].includes(x?.code) ? 'Kata laluan sekarang tidak betul.' : PESAN[x?.code] || 'Tidak berjaya. Semak internet dan cuba lagi.'); }
+    $('kl-ok').disabled = false;
+  };
   $('mk-tukar').onclick = () => mod(!daftar);
   $('b-keluar').onclick = () => { if (kotor()) return maklum('Simpan atau buang markah yang belum disimpan dahulu.'); D.keluar(); };
-  $('mk-lupa').onclick = async () => { const m = $('mk-emel').value.trim(); if (!m) return kata('Tulis emel anda dahulu.'); try { await D.lupa(m); kata('Kalau emel ini berdaftar, pautan menukar kata laluan sudah dihantar.'); } catch (x) { gagal(x); } };
+  $('mk-lupa').onclick = async () => { const m = $('mk-emel').value.trim(); if (!m) return kata('Tulis emel anda dahulu.'); try { await D.lupa(m); kata('Kalau emel ini berdaftar, pautan menukar kata laluan sudah dihantar. Semak folder Spam juga.'); } catch (x) { gagal(x); } };
   $('f-masuk').onsubmit = async e => {
     e.preventDefault();
     const nama = $('mk-nama').value.trim(), emel = $('mk-emel').value.trim(), laluan = $('mk-laluan').value;
@@ -301,10 +319,11 @@
     saya = u;
     $('b-masuk').hidden = pentadbir() || u.peranan === 'menunggu'; $('b-keluar').hidden = !u.id; $('b-keluar').textContent = u.peranan === 'pin' ? 'Kunci semula' : 'Log keluar';
     $('akaun-nama').textContent = u.id ? `${u.nama}${u.peranan === 'menunggu' ? ' (menunggu kelulusan)' : ''}` : '';
-    $('m-tetapan').hidden = $('m-reset').hidden = !pentadbir();
+    $('m-tetapan').hidden = !pentadbir(); $('kl-emel').textContent = $('kl-pengguna').value = pentadbir() ? u.emel : '';
     if (u.id && !D.demo && !$('i-penilai').value) $('i-penilai').value = u.nama;
     hentiPengguna?.(); hentiPengguna = null;
     if (pentadbir()) hentiPengguna = D.padaPengguna(lukisPengguna, console.error);
+    if (pentadbir() && tujuan) { location.hash = tujuan; tujuan = ''; }
     buka(); if (!kotor()) lukisIsi(); else kemasKunci(); lukis();
     if (bolehUbah() && $('d-pin').open) { const f = selepasPin; $('d-pin').close(); f?.(); }
   });
