@@ -29,7 +29,7 @@
   // ---------- navigasi ----------
   function buka() {
     let v = location.hash.slice(1);
-    if (!document.querySelector(`[data-v="${CSS.escape(v)}"]`) || v === 'tetapan' && !pentadbir()) v = 'dashboard';
+    if (!document.querySelector(`[data-v="${CSS.escape(v)}"]`) || ['tetapan', 'reset'].includes(v) && !pentadbir()) v = 'dashboard';
     document.querySelectorAll('[data-v]').forEach(x => { x.hidden = x.dataset.v !== v; });
     document.querySelectorAll('#menu a').forEach(a => a.getAttribute('href') === '#' + v ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
     $('tempoh').hidden = !['dashboard', 'rekod'].includes(v);
@@ -59,7 +59,7 @@
   };
 
   // ---------- dashboard dan rekod ----------
-  const dalam = q => (rekod || []).filter(r => r.tarikh >= q.dari && r.tarikh <= q.hingga);
+  const semuaDalam = q => (rekod || []).filter(r => r.tarikh >= q.dari && r.tarikh <= q.hingga), dalam = q => semuaDalam(q).filter(K.sah);
   const beza = n => n === null ? '' : Math.abs(n) < .05 ? '<small>sama</small>' : `<small>${n > 0 ? 'naik' : 'turun'} ${Math.abs(n).toFixed(1)}</small>`;
   function lukis() {
     if (!p || !tet) return;
@@ -71,8 +71,9 @@
     $('nombor').innerHTML = [['Purata semua kelas', n ? `${K.markah(s.purata)} / ${K.BESAR}` : '-'], ['Aspek perlu fokus', n ? s.lemah.nama : '-'], ['Kelas dinilai', tet.kelas.length ? `${tet.kelas.length - s.tiada.length} / ${tet.kelas.length}` : n]]
       .map(([a, b]) => `<div class="kad"><span>${a}</span><b>${esc(b)}</b></div>`).join('');
     const kosong = `<div class="kosong">Tiada markah dalam tempoh ini.</div>`;
+    const semua = semuaDalam(p), lapuk = semua.length - kini_.length;
     const belum = t => t.tiada.length ? `<p class="nota"><b>Belum dinilai:</b> ${esc(t.tiada.map(K.nama).join(', '))}</p>` : '';
-    $('podium').innerHTML = ikutTahap.map(t => `<section class="panel"><h2 class="menang">${TROFI}Senarai Pemenang ${t.tahap}</h2>${t.kedudukan.length ? `<div class="podium">${['Johan', 'Kedua', 'Ketiga'].map((g, i) => {
+    $('podium').innerHTML = (lapuk ? `<div class="panel"><b>${lapuk} rekod ikut kriteria lama tidak dikira.</b> Pentadbir atau pemegang PIN boleh mengisinya semula di Isi markah, atau memadamnya di Rekod.</div>` : '') + ikutTahap.map(t => `<section class="panel"><h2 class="menang">${TROFI}Senarai Pemenang ${t.tahap}</h2>${t.kedudukan.length ? `<div class="podium">${['Johan', 'Kedua', 'Ketiga'].map((g, i) => {
       const x = t.kedudukan.filter(y => y.no === i + 1);
       return `<div class="t${i + 1}"><em>${g}</em>${[TROFI, PINGAT, ''][i]}${x.length ? `<b>${x.map(y => esc(K.nama(y.kelas))).join('<br>')}</b><strong>${K.markah(x[0].purata)} ${per}</strong>` : `<p>${t.kedudukan.length > i ? 'Seri di tempat sebelumnya' : 'Belum ada'}</p>`}</div>`;
     }).join('')}</div>` : kosong}${belum(t)}</section>`).join('');
@@ -84,17 +85,18 @@
     const cat = kini_.filter(r => r.catatan).sort((a, b) => b.tarikh.localeCompare(a.tarikh));
     $('p-catatan').hidden = !cat.length;
     $('catatan').innerHTML = cat.slice(0, 8).map(r => `<p><b>${esc(K.nama(r.kelas))}</b> <small>${K.papar(r.tarikh)}</small>${esc(r.catatan)}</p>`).join('');
-    const susun = [...kini_].sort((a, b) => b.tarikh.localeCompare(a.tarikh) || a.kelas.localeCompare(b.kelas, 'ms', { numeric: true }));
-    $('jadual').innerHTML = susun.length ? `<div class="gulung"><table><thead><tr><th>Tarikh</th><th>Kelas</th>${K.KUNCI.map(k => `<th class="n">${K.ASPEK[k]}</th>`).join('')}<th class="n">Jumlah</th><th>Penilai</th><th><span hidden>Tindakan</span></th></tr></thead><tbody>${susun.map(r => `<tr><td data-l="Tarikh">${K.papar(r.tarikh)}</td><td data-l="Kelas"><b>${esc(K.nama(r.kelas))}</b></td>${K.KUNCI.map(k => `<td class="n" data-l="${K.ASPEK[k]}">${r[k]}/${r.penuh[k]}</td>`).join('')}<td class="n" data-l="Jumlah"><b>${K.jumlah(r)}</b>/${K.penuh(r)}</td><td data-l="Penilai">${esc(r.penilai)}</td><td><div class="alat"><button type="button" data-ubah="${r.tarikh}">Ubah</button><button type="button" class="bahaya" data-padam="${esc(r.id)}">Padam</button></div></td></tr>`).join('')}</tbody></table></div>` : kosong;
+    const susun = [...semua].sort((a, b) => b.tarikh.localeCompare(a.tarikh) || a.kelas.localeCompare(b.kelas, 'ms', { numeric: true }));
+    $('jadual').innerHTML = susun.length ? `<div class="gulung"><table><thead><tr><th>Tarikh</th><th>Kelas</th>${K.KUNCI.map(k => `<th class="n">${K.ASPEK[k]}</th>`).join('')}<th class="n">Jumlah</th><th>Penilai</th><th><span hidden>Tindakan</span></th></tr></thead><tbody>${susun.map(r => `<tr><td data-l="Tarikh">${K.papar(r.tarikh)}</td><td data-l="Kelas"><b>${esc(K.nama(r.kelas))}</b></td>${K.KUNCI.map(k => `<td class="n" data-l="${K.ASPEK[k]}">${r.penuh[k] ? `${r[k]}/${r.penuh[k]}` : '-'}</td>`).join('')}<td class="n" data-l="Jumlah">${K.sah(r) ? `<b>${K.jumlah(r)}</b>/${K.penuh(r)}` : 'Kriteria lama'}</td><td data-l="Penilai">${esc(r.penilai)}</td><td><div class="alat"><button type="button" data-ubah="${r.tarikh}">Ubah</button><button type="button" class="bahaya" data-padam="${esc(r.id)}">Padam</button></div></td></tr>`).join('')}</tbody></table></div>` : kosong;
   }
   $('b-wa').onclick = async () => {
     const teks = K.whatsapp(dalam(p), tet.kelas, p);
     try { await navigator.clipboard.writeText(teks); maklum('Teks sudah disalin. Tampal dalam WhatsApp.'); } catch { maklum('Browser tidak membenarkan salinan. Cuba dari Chrome atau Safari.'); }
   };
-  $('b-csv').onclick = () => {
-    const u = URL.createObjectURL(new Blob([K.csv(dalam(p).sort((a, b) => a.tarikh.localeCompare(b.tarikh)))], { type: 'text/csv' })), a = document.createElement('a');
-    a.href = u; a.download = `markah-keceriaan-${p.dari}-${p.hingga}.csv`; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 6e4);
-  };
+  $('b-csv').onclick = () => unduh(K.csv(dalam(p).sort((a, b) => a.tarikh.localeCompare(b.tarikh))), `markah-keceriaan-${p.dari}-${p.hingga}.csv`);
+  function unduh(teks, nama) {
+    const u = URL.createObjectURL(new Blob([teks], { type: 'text/csv' })), a = document.createElement('a');
+    a.href = u; a.download = nama; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 6e4);
+  }
   let akanPadam;
   $('jadual').onclick = e => {
     const { ubah, padam } = e.target.dataset;
@@ -107,7 +109,7 @@
   let asal = new Map(), sediaIsi = false;
   const barisIsi = () => [...document.querySelectorAll('.kls')];
   const nilai = b => ({ m: K.KUNCI.map(k => b.querySelector(`[data-k=${k}]`).value.trim()), c: b.querySelector('[data-c]').value.trim() });
-  const lama = kelas => { const r = asal.get(kelas); return r ? { m: K.KUNCI.map(k => String(r[k])), c: r.catatan } : { m: ['', '', ''], c: '' }; };
+  const lama = kelas => { const r = asal.get(kelas); return r ? { m: K.KUNCI.map(k => K.sah(r) ? String(r[k]) : ''), c: r.catatan } : { m: ['', '', ''], c: '' }; };
   const berubah = b => { const x = nilai(b), y = lama(b.dataset.kelas); return x.c !== y.c || x.m.some((v, i) => v !== y.m[i]) || [...b.querySelectorAll('input')].some(i => i.validity.badInput); };
   const kotor = () => barisIsi().some(berubah);
   function lukisIsi() {
@@ -117,8 +119,8 @@
     if (!sediaIsi) return void ($('borang').innerHTML = '<p>Memuatkan...</p>');
     const semua = [...tet.kelas, ...[...asal.keys()].filter(k => !tet.kelas.includes(k))];
     const baris = (kelas, i) => {
-      const r = asal.get(kelas), had = r?.penuh || K.PENUH, tutup = r && !bolehUbah() ? ' disabled' : '', nm = esc(K.nama(kelas));
-      return `<div class="kls" data-kelas="${esc(kelas)}" role="group" aria-label="${nm}"><div><h3>${nm}</h3>${r ? '<small>Sudah dinilai</small>' : ''}${r?.catatan || tutup ? '' : '<button type="button" data-buka>+ Catatan</button>'}</div>${K.KUNCI.map(k => `<input id="n${i}${k}" class="${k}" data-k="${k}" data-had="${had[k]}" aria-label="${K.ASPEK[k]} ${nm}, maksimum ${had[k]}" type="number" inputmode="numeric" min="0" max="${had[k]}" step="1" value="${r ? r[k] : ''}"${tutup}>`).join('')}<div class="jum"></div><div class="cat"${r?.catatan ? '' : ' hidden'}><label for="c${i}">Catatan (jangan tulis nama murid)</label><input id="c${i}" data-c maxlength="300" value="${esc(r?.catatan)}"${tutup}></div></div>`;
+      const r = asal.get(kelas), ok = r && K.sah(r), had = ok ? r.penuh : K.PENUH, tutup = r && !bolehUbah() ? ' disabled' : '', nm = esc(K.nama(kelas));
+      return `<div class="kls" data-kelas="${esc(kelas)}" role="group" aria-label="${nm}"><div><h3>${nm}</h3>${r ? `<small>${ok ? 'Sudah dinilai' : 'Kriteria lama, isi semula'}</small>` : ''}${r?.catatan || tutup ? '' : '<button type="button" data-buka>+ Catatan</button>'}</div>${K.KUNCI.map(k => `<input id="n${i}${k}" class="${k}" data-k="${k}" data-had="${had[k]}" aria-label="${K.ASPEK[k]} ${nm}, maksimum ${had[k]}" type="number" inputmode="numeric" min="0" max="${had[k]}" step="1" value="${ok ? r[k] : ''}"${tutup}>`).join('')}<div class="jum"></div><div class="cat"${r?.catatan ? '' : ' hidden'}><label for="c${i}">Catatan (jangan tulis nama murid)</label><input id="c${i}" data-c maxlength="300" value="${esc(r?.catatan)}"${tutup}></div></div>`;
     };
     $('borang').innerHTML = ['Tahap 1', 'Tahap 2', 'Kelas lain'].map(t => [t, semua.filter(k => K.tahap(k) === t)]).filter(x => x[1].length).map(([t, kk]) => `<section class="panel jad"><h2 class="biru">${PENSEL}Borang Pengisian Markah ${t}</h2><div class="kpl" aria-hidden="true"><span>Nama Kelas</span>${K.KUNCI.map(k => `<span class="${k}"><b>${HURUF[k]}<i>. ${K.ASPEK[k]}</i></b><small>(Max: ${K.PENUH[k]})</small></span>`).join('')}<span>Jumlah</span></div>${kk.map(k => baris(k, semua.indexOf(k))).join('')}</section>`).join('');
     barisIsi().forEach(kiraBaris); kemasKaki();
@@ -164,7 +166,7 @@
     if (!ubah.length) return maklum('Tiada perubahan untuk disimpan.');
     if (!nama) { $('i-penilai').setAttribute('aria-invalid', true); $('i-penilai').focus(); $('i-status').textContent = 'Isi nama penilai dahulu.'; return; }
     const senarai = ubah.map(b => {
-      const r = { tarikh: tarikhIsi, kelas: b.dataset.kelas, penuh: asal.get(b.dataset.kelas)?.penuh || K.PENUH, penilai: nama, catatan: nilai(b).c };
+      const l = asal.get(b.dataset.kelas), r = { tarikh: tarikhIsi, kelas: b.dataset.kelas, penuh: l && K.sah(l) ? l.penuh : K.PENUH, penilai: nama, catatan: nilai(b).c };
       b.querySelectorAll('[data-k]').forEach(i => { const v = i.value.trim(), n = Number(v); if (v === '' || !Number.isInteger(n) || n < 0 || n > +i.dataset.had) { salah.push(i); i.setAttribute('aria-invalid', true); } r[i.dataset.k] = n; });
       return r;
     });
@@ -211,6 +213,40 @@
     $('s-pin-ok').disabled = false;
   };
 
+  // ---------- reset ----------
+  let akanReset = [];
+  const tutupReset = () => { akanReset = []; $('r-sah').hidden = true; $('r-taip').value = ''; $('r-ya').disabled = true; };
+  $('r-dari').value = $('r-hingga').value = kini();
+  $('f-reset').onchange = e => {
+    if (e.target.id === 'r-taip') return;
+    const s = $('r-skop').value; $('r-dari-k').hidden = s === 'semua'; $('r-hingga-k').hidden = s !== 'julat'; $('r-dari-n').textContent = s === 'julat' ? 'Dari' : 'Tarikh';
+    tutupReset();
+  };
+  $('r-taip').oninput = () => { $('r-ya').disabled = !akanReset.length || $('r-taip').value.trim().toUpperCase() !== 'RESET'; };
+  $('r-semak').onclick = async () => {
+    const s = $('r-skop').value, th = $('r-tahap').value, dari = s === 'semua' ? '0000-00-00' : $('r-dari').value, hingga = s === 'semua' ? '9999-99-99' : s === 'julat' ? $('r-hingga').value : dari;
+    tutupReset();
+    if (!dari || !hingga) return maklum('Pilih tarikh dahulu.');
+    if (dari > hingga) return maklum('Tarikh Dari mesti sebelum tarikh Hingga.');
+    $('r-semak').disabled = true;
+    try {
+      const r = (await D.ambilMarkah(dari, hingga)).filter(x => !th || K.tahap(x.kelas) === th).sort((a, b) => a.tarikh.localeCompare(b.tarikh) || a.kelas.localeCompare(b.kelas, 'ms', { numeric: true }));
+      // Pilihan mungkin sudah ditukar semasa menunggu; jangan tawarkan padam untuk pilihan yang lama.
+      if (s === $('r-skop').value && th === $('r-tahap').value && (s === 'semua' || dari === $('r-dari').value && (s === 'hari' || hingga === $('r-hingga').value))) {
+        akanReset = r; $('r-sah').hidden = false; $('r-akhir').hidden = !r.length; $('r-ya').textContent = `Padam ${r.length} rekod`;
+        $('r-kira').textContent = r.length ? `${r.length} rekod akan dipadam, dari ${K.papar(r[0].tarikh)} hingga ${K.papar(r.at(-1).tarikh)}: ${[...new Set(r.map(x => K.nama(x.kelas)))].join(', ')}.` : 'Tiada rekod untuk pilihan ini.';
+      }
+    } catch (x) { maklum(ralat(x), true); }
+    $('r-semak').disabled = false;
+  };
+  $('f-reset').onsubmit = async e => {
+    e.preventDefault(); if ($('r-ya').disabled) return;
+    if (kotor()) return maklum('Ada markah yang belum disimpan di Isi markah. Simpan atau buang dahulu.');
+    const r = akanReset; $('r-ya').disabled = true;
+    unduh(K.salinan(r), `salinan-sebelum-reset-${kini()}.csv`);
+    try { await D.padamBanyak(r.map(x => x.id)); tutupReset(); muatIsi(); maklum(`${r.length} rekod sudah dipadam. Salinannya ada dalam folder Downloads.`); } catch (x) { tutupReset(); maklum(`${ralat(x)} Tekan Semak rekod untuk lihat baki.`, true); }
+  };
+
   // ---------- log masuk ----------
   const PESAN = { 'auth/email-already-in-use': 'Emel ini sudah berdaftar. Log masuk sahaja.', 'auth/weak-password': 'Guna kata laluan sekurang-kurangnya 8 aksara.', 'auth/invalid-email': 'Alamat emel tidak sah.', 'auth/too-many-requests': 'Terlalu banyak cubaan. Tunggu beberapa minit.', 'auth/operation-not-allowed': 'Login emel belum dihidupkan dalam Firebase.', 'auth/invalid-credential': 'Emel atau kata laluan tidak betul.', 'auth/wrong-password': 'Emel atau kata laluan tidak betul.', 'auth/user-not-found': 'Emel atau kata laluan tidak betul.' };
   const kata = t => { $('mk-kata').textContent = t; }, gagal = x => { console.error(x); kata(PESAN[x?.code] || 'Tidak berjaya. Semak internet dan cuba lagi.'); };
@@ -246,7 +282,7 @@
     saya = u;
     $('b-masuk').hidden = pentadbir() || u.peranan === 'menunggu'; $('b-keluar').hidden = !u.id; $('b-keluar').textContent = u.peranan === 'pin' ? 'Kunci semula' : 'Log keluar';
     $('akaun-nama').textContent = u.id ? `${u.nama}${u.peranan === 'menunggu' ? ' (menunggu kelulusan)' : ''}` : '';
-    $('m-tetapan').hidden = !pentadbir();
+    $('m-tetapan').hidden = $('m-reset').hidden = !pentadbir();
     if (u.id && !D.demo && !$('i-penilai').value) $('i-penilai').value = u.nama;
     hentiPengguna?.(); hentiPengguna = null;
     if (pentadbir()) hentiPengguna = D.padaPengguna(lukisPengguna, console.error);

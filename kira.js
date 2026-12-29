@@ -8,6 +8,8 @@
   };
   const KUNCI = Object.keys(KRITERIA), ASPEK = Object.fromEntries(KUNCI.map(k => [k, KRITERIA[k][0]]));
   const PENUH = Object.fromEntries(KUNCI.map(k => [k, KRITERIA[k][1].reduce((n, x) => n + x[1], 0)])), BESAR = KUNCI.reduce((n, k) => n + PENUH[k], 0);
+  // Rekod yang dinilai ikut kriteria lama tidak ada markah Sahsiah, jadi tidak boleh dibandingkan.
+  const sah = r => KUNCI.every(k => Number.isInteger(r[k]) && r.penuh?.[k] > 0);
   const purata = a => a.reduce((x, y) => x + y, 0) / a.length;
   const bulat = n => Math.round((n + 1e-9) * 10) / 10;
   const jumlah = r => KUNCI.reduce((n, k) => n + r[k], 0);
@@ -69,5 +71,9 @@
       ...(s.tiada.length ? [`Belum dinilai: ${s.tiada.map(nama).join(', ')}`] : [])].join('\n');
   }
 
-  g.KIRA = { KRITERIA, ASPEK, KUNCI, PENUH, BESAR, nama, tahap, markah, perTahap, jumlah, penuh, peratus, bulat, ringkas, tambah, isnin, papar, tempoh, sebelum, csv, whatsapp };
+  // Salinan sebelum reset: semua medan dikekalkan, termasuk Disiplin daripada kriteria lama.
+  const salinan = rekod => '\ufeff' + [['Tarikh', 'Kelas', 'Kebersihan', 'Keceriaan', 'Sahsiah', 'Disiplin', 'Penuh Kebersihan', 'Penuh Keceriaan', 'Penuh Sahsiah', 'Penuh Disiplin', 'Penilai', 'Catatan'],
+    ...rekod.map(r => { const k = ['bersih', 'ceria', 'sahsiah', 'disiplin']; return [r.tarikh, nama(r.kelas), ...k.map(x => r[x]), ...k.map(x => r.penuh?.[x]), r.penilai, r.catatan]; })]
+    .map(b => b.map(x => { const t = String(x ?? ''); return `"${(/^[=+\-@\t\r]/.test(t) ? "'" : '') + t.replace(/"/g, '""')}"`; }).join(',')).join('\r\n');
+  g.KIRA = { salinan, sah, KRITERIA, ASPEK, KUNCI, PENUH, BESAR, nama, tahap, markah, perTahap, jumlah, penuh, peratus, bulat, ringkas, tambah, isnin, papar, tempoh, sebelum, csv, whatsapp };
 })(globalThis);

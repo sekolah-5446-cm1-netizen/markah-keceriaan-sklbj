@@ -52,6 +52,7 @@ service cloud.firestore {
     // Mengisi markah baharu terbuka kepada sesiapa yang ada link. Mengubah dan memadam perlukan PIN atau login pentadbir.
     // ID = tarikh_KELAS, jadi satu kelas hanya ada satu markah bagi setiap tarikh.
     match /markah/{id} {
+      function penuhKini() { return {'bersih': 20, 'ceria': 20, 'sahsiah': 10}; }
       function julat(n, had) { return n is int && n >= 0 && n <= had; }
       function sahMarkah(d) {
         return cap(d) && d.keys().hasOnly(['tarikh', 'kelas', 'bersih', 'ceria', 'sahsiah', 'penuh', 'penilai', 'catatan', '_oleh', '_masa'])
@@ -60,9 +61,9 @@ service cloud.firestore {
           && teks(d.penilai, 120) && d.penilai.size() > 0 && teks(d.catatan, 300);
       }
       allow read: if true;
-      allow create: if sahMarkah(request.resource.data) && request.resource.data.kelas in tet().kelas && request.resource.data.penuh == {'bersih': 20, 'ceria': 20, 'sahsiah': 10};
+      allow create: if sahMarkah(request.resource.data) && request.resource.data.kelas in tet().kelas && request.resource.data.penuh == penuhKini();
       // Markah lama kekal dengan markah penuh asalnya walaupun kriteria sudah berubah.
-      allow update: if bolehUbah() && sahMarkah(request.resource.data) && request.resource.data.penuh == resource.data.penuh;
+      allow update: if bolehUbah() && sahMarkah(request.resource.data) && (request.resource.data.penuh == resource.data.penuh || request.resource.data.penuh == penuhKini());
       allow delete: if bolehUbah();
     }
   }

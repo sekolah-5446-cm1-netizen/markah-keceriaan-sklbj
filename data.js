@@ -34,6 +34,8 @@
       tarikhTerkini: async () => [...markah.values()].map(r => r.tarikh).sort().at(-1) || '',
       simpanMarkah: async senarai => { senarai.forEach(r => markah.set(`${r.tarikh}_${r.kelas}`, r)); siar(); },
       padamMarkah: async id => { markah.delete(id); siar(); },
+      ambilMarkah: async (dari, hingga) => [...markah].filter(([, r]) => r.tarikh >= dari && r.tarikh <= hingga).map(([id, r]) => ({ id, ...r })),
+      padamBanyak: async ids => { ids.forEach(id => markah.delete(id)); siar(); },
       simpanTetapan: async t => { tetapan = t; siar(); },
       padaPengguna: f => langgan(() => f(pengguna)),
       tukarPeranan: async (id, peranan) => { pengguna = pengguna.map(p => p.id === id ? { ...p, peranan } : p); siar(); }
@@ -93,6 +95,10 @@
       return b.commit();
     },
     padamMarkah: id => FB.deleteDoc(FB.doc(fs, 'markah', id)),
+    ambilMarkah: async (dari, hingga) => (await FB.getDocs(FB.query(FB.collection(fs, 'markah'), FB.where('tarikh', '>=', dari), FB.where('tarikh', '<=', hingga)))).docs.map(d => ({ id: d.id, ...bersih(d.data()) })),
+    async padamBanyak(ids) {
+      for (let i = 0; i < ids.length; i += 100) { const b = FB.writeBatch(fs); ids.slice(i, i + 100).forEach(id => b.delete(FB.doc(fs, 'markah', id))); await b.commit(); }
+    },
     simpanTetapan: t => FB.setDoc(FB.doc(fs, 'tetapan', 'umum'), cap(t)),
     padaPengguna: (f, g) => FB.onSnapshot(FB.collection(fs, 'pengguna'), q => f(q.docs.map(d => ({ id: d.id, ...d.data() }))), g),
     tukarPeranan: (id, peranan) => FB.updateDoc(FB.doc(fs, 'pengguna', id), { peranan }),
