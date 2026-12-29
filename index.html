@@ -32,7 +32,7 @@
 </div></div></div>
 
 <div data-v="isi" hidden><form id="f-isi" autocomplete="off" novalidate>
-<section class="panel"><div class="tajuk"><h1>Isi markah</h1><button type="button" id="b-kriteria">Kriteria pemarkahan</button></div><p>Isi kelas yang dinilai sahaja. Kelas yang dibiarkan kosong tidak dikira.</p>
+<section class="panel"><div class="tajuk"><h1>Isi markah</h1><div class="alat" style="margin:0"><button type="button" id="b-kelas">+ Tambah kelas</button><button type="button" id="b-kriteria">Kriteria pemarkahan</button></div></div><p>Isi kelas yang dinilai sahaja. Kelas yang dibiarkan kosong tidak dikira.</p>
 <div id="kunci" hidden><span>Kelas yang sudah dinilai dikunci.</span><button type="button" id="b-kunci">Ubah dengan PIN</button></div>
 <div class="medan"><div><label for="i-tarikh">Tarikh</label><input type="date" id="i-tarikh" required></div><div><label for="i-penilai">Nama penilai</label><input id="i-penilai" maxlength="120" autocomplete="name"></div></div></section>
 <div id="borang"></div>
@@ -63,6 +63,9 @@
 <label for="mk-emel">Emel</label><input id="mk-emel" type="email" autocomplete="username"><label for="mk-laluan">Kata laluan</label><input id="mk-laluan" type="password" autocomplete="current-password">
 <p id="mk-kata" role="status"></p><div class="alat"><button class="utama" id="mk-hantar">Log masuk</button><button type="button" id="mk-tukar">Daftar akaun</button><button type="button" id="mk-lupa">Lupa kata laluan</button><button type="button" data-tutup>Tutup</button></div></form></dialog>
 <dialog id="d-kriteria" aria-labelledby="kr-tajuk"><div class="biru"><h2 id="kr-tajuk">Kriteria Pemarkahan Sebenar</h2><button type="button" data-tutup aria-label="Tutup">&#10005;</button></div><div id="kriteria"></div></dialog>
+<dialog id="d-kelas" aria-labelledby="tk-tajuk"><form id="f-kelas" autocomplete="off"><h2 id="tk-tajuk">Tambah kelas</h2><p>Kelas baharu terus muncul dalam borang untuk semua guru. Hanya pentadbir boleh membuangnya.</p>
+<div class="medan"><div><label for="tk-tahun">Tahun</label><select id="tk-tahun"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select></div><div><label for="tk-nama">Nama kelas</label><input id="tk-nama" maxlength="20" placeholder="Contoh: K"></div></div>
+<p id="tk-kata" role="status"></p><div class="alat"><button class="utama" id="tk-ok">Tambah kelas</button><button type="button" data-tutup>Batal</button></div></form></dialog>
 <dialog id="d-pin" aria-labelledby="pin-tajuk"><form id="f-buka"><h2 id="pin-tajuk">Masukkan PIN</h2><p>PIN diperlukan untuk mengubah atau memadam markah yang sudah disimpan.</p><label for="pin">PIN</label><input id="pin" type="password" autocomplete="off" maxlength="40"><p id="pin-kata" role="status"></p><div class="alat"><button class="utama" id="pin-ok">Buka kunci</button><button type="button" data-tutup>Batal</button></div></form></dialog>
 <dialog id="d-padam" aria-labelledby="pd-tajuk"><h2 id="pd-tajuk">Padam rekod ini?</h2><p id="pd-teks"></p><div class="alat"><button type="button" class="bahaya" id="pd-ya">Ya, padam kekal</button><button type="button" data-tutup>Batal</button></div></dialog>
 <script src="konfig.js"></script><script type="module" src="firebase.js"></script><script defer src="kira.js"></script><script defer src="data.js"></script><script defer src="app.js"></script>

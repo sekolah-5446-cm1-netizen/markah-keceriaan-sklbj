@@ -37,6 +37,7 @@
       ambilMarkah: async (dari, hingga) => [...markah].filter(([, r]) => r.tarikh >= dari && r.tarikh <= hingga).map(([id, r]) => ({ id, ...r })),
       padamBanyak: async ids => { ids.forEach(id => markah.delete(id)); siar(); },
       simpanTetapan: async t => { tetapan = t; siar(); },
+      tambahKelas: async k => { tetapan = { ...tetapan, kelas: [...tetapan.kelas, k] }; siar(); },
       padaPengguna: f => langgan(() => f(pengguna)),
       tukarPeranan: async (id, peranan) => { pengguna = pengguna.map(p => p.id === id ? { ...p, peranan } : p); siar(); }
     };
@@ -99,6 +100,11 @@
     async padamBanyak(ids) {
       for (let i = 0; i < ids.length; i += 100) { const b = FB.writeBatch(fs); ids.slice(i, i + 100).forEach(id => b.delete(FB.doc(fs, 'markah', id))); await b.commit(); }
     },
+    // Transaksi, supaya dua guru yang menambah serentak tidak memadam kelas satu sama lain.
+    tambahKelas: k => FB.runTransaction(fs, async tx => {
+      const u = FB.doc(fs, 'tetapan', 'umum'), l = (await tx.get(u)).data()?.kelas || [];
+      if (!l.some(x => KIRA.nama(x).toUpperCase() === KIRA.nama(k).toUpperCase())) tx.set(u, cap({ kelas: [...l, k] }));
+    }),
     simpanTetapan: t => FB.setDoc(FB.doc(fs, 'tetapan', 'umum'), cap(t)),
     padaPengguna: (f, g) => FB.onSnapshot(FB.collection(fs, 'pengguna'), q => f(q.docs.map(d => ({ id: d.id, ...d.data() }))), g),
     tukarPeranan: (id, peranan) => FB.updateDoc(FB.doc(fs, 'pengguna', id), { peranan }),

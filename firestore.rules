@@ -40,7 +40,15 @@ service cloud.firestore {
           && d.kelas is list && d.kelas.size() <= 80;
       }
       allow read: if true;
+      // Sesiapa boleh menambah satu kelas di hujung senarai. Membuang, menukar nama atau menyusun semula perlukan pentadbir.
+      function tambahKelas(l, b) {
+        let n = l.size();
+        let k = b[n];
+        return b.size() == n + 1 && b[0:n] == l && k is string && k.matches('^[1-6] [A-Z][A-Z0-9 .-]{0,19}$')
+          && !(k in l) && !((k[0:1] + k[2:k.size()]) in l);
+      }
       allow create, update: if pentadbir() && sahTetapan(request.resource.data);
+      allow update: if sahTetapan(request.resource.data) && tambahKelas(resource.data.kelas, request.resource.data.kelas);
     }
 
     match /tetapan/pin {

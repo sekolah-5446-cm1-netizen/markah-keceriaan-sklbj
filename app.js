@@ -112,12 +112,13 @@
   const lama = kelas => { const r = asal.get(kelas); return r ? { m: K.KUNCI.map(k => K.sah(r) ? String(r[k]) : ''), c: r.catatan } : { m: ['', '', ''], c: '' }; };
   const berubah = b => { const x = nilai(b), y = lama(b.dataset.kelas); return x.c !== y.c || x.m.some((v, i) => v !== y.m[i]) || [...b.querySelectorAll('input')].some(i => i.validity.badInput); };
   const kotor = () => barisIsi().some(berubah);
+  const tahun = k => +(/^Tahun (\d)/.exec(K.nama(k))?.[1] || 9); // kelas yang ditambah kemudian duduk bersama tahunnya
   function lukisIsi() {
     if (!tet) return;
     $('i-simpan').hidden = !tet.kelas.length; $('kunci').hidden = bolehUbah() || !asal.size;
-    if (!tet.kelas.length) return void ($('borang').innerHTML = '<div class="kosong">Senarai kelas belum diisi. Pentadbir perlu log masuk dan mengisinya di Tetapan.</div>');
+    if (!tet.kelas.length) return void ($('borang').innerHTML = '<div class="kosong">Senarai kelas belum diisi. Tekan Tambah kelas di atas.</div>');
     if (!sediaIsi) return void ($('borang').innerHTML = '<p>Memuatkan...</p>');
-    const semua = [...tet.kelas, ...[...asal.keys()].filter(k => !tet.kelas.includes(k))];
+    const semua = [...tet.kelas, ...[...asal.keys()].filter(k => !tet.kelas.includes(k))].sort((a, b) => tahun(a) - tahun(b));
     const baris = (kelas, i) => {
       const r = asal.get(kelas), ok = r && K.sah(r), had = ok ? r.penuh : K.PENUH, tutup = r && !bolehUbah() ? ' disabled' : '', nm = esc(K.nama(kelas));
       return `<div class="kls" data-kelas="${esc(kelas)}" role="group" aria-label="${nm}"><div><h3>${nm}</h3>${r ? `<small>${ok ? 'Sudah dinilai' : 'Kriteria lama, isi semula'}</small>` : ''}${r?.catatan || tutup ? '' : '<button type="button" data-buka>+ Catatan</button>'}</div>${K.KUNCI.map(k => `<input id="n${i}${k}" class="${k}" data-k="${k}" data-had="${had[k]}" aria-label="${K.ASPEK[k]} ${nm}, maksimum ${had[k]}" type="number" inputmode="numeric" min="0" max="${had[k]}" step="1" value="${ok ? r[k] : ''}"${tutup}>`).join('')}<div class="jum"></div><div class="cat"${r?.catatan ? '' : ' hidden'}><label for="c${i}">Catatan (jangan tulis nama murid)</label><input id="c${i}" data-c maxlength="300" value="${esc(r?.catatan)}"${tutup}></div></div>`;
@@ -132,18 +133,23 @@
   function kemasKaki() { const n = barisIsi().filter(berubah).length; $('i-buang').hidden = !n; $('i-status').textContent = n ? `${n} kelas belum disimpan.` : ''; }
   // Peranan berubah semasa borang separuh diisi: kunci atau buka baris sahaja, isian kekal.
   function kemasKunci() { $('kunci').hidden = bolehUbah() || !asal.size; barisIsi().forEach(b => b.querySelectorAll('input').forEach(i => { i.disabled = asal.has(b.dataset.kelas) && !bolehUbah(); })); }
+  // Lukis semula borang tanpa membuang markah yang sedang ditaip.
+  function lukisKekal(baharu = asal) {
+    const isian = barisIsi().filter(berubah).map(b => [b.dataset.kelas, nilai(b)]), fokus = document.activeElement?.closest('.kls') && [document.activeElement.closest('.kls').dataset.kelas, document.activeElement.dataset.k];
+    const terkunci = isian.filter(([k]) => baharu.has(k) && !bolehUbah()).map(([k]) => k), cari = k => barisIsi().find(y => y.dataset.kelas === k);
+    asal = baharu; lukisIsi();
+    for (const [k, x] of isian) { const b = cari(k); if (!b || terkunci.includes(k)) continue; K.KUNCI.forEach((a, i) => { b.querySelector(`[data-k=${a}]`).value = x.m[i]; }); b.querySelector('[data-c]').value = x.c; if (x.c) bukaCatatan(b); kiraBaris(b); }
+    kemasKaki(); if (fokus) cari(fokus[0])?.querySelector(fokus[1] ? `[data-k=${fokus[1]}]` : '[data-c]').focus();
+    return terkunci;
+  }
   let tarikhIsi;
   function muatIsi() {
     tarikhIsi = $('i-tarikh').value; sediaIsi = false; asal = new Map(); hentiIsi?.(); lukisIsi();
     hentiIsi = D.padaMarkah(tarikhIsi, tarikhIsi, r => {
       const baharu = new Map(r.map(x => [x.kelas, x]));
       if (sediaIsi && kotor()) { // Orang lain menyimpan serentak: kekalkan isian di skrin.
-        const isian = barisIsi().filter(berubah).map(b => [b.dataset.kelas, nilai(b)]), fokus = document.activeElement?.id;
-        asal = baharu; lukisIsi();
-        const terkunci = isian.filter(([k]) => baharu.has(k) && !bolehUbah()).map(([k]) => k);
+        const terkunci = lukisKekal(baharu);
         if (terkunci.length) maklum(`${terkunci.map(K.nama).join(', ')} baru sahaja dinilai oleh orang lain. Isian anda untuk kelas itu tidak dipakai.`, true);
-        for (const [k, x] of isian) { if (terkunci.includes(k)) continue; const b = barisIsi().find(y => y.dataset.kelas === k); if (!b) continue; K.KUNCI.forEach((a, i) => { b.querySelector(`[data-k=${a}]`).value = x.m[i]; }); b.querySelector('[data-c]').value = x.c; if (x.c) bukaCatatan(b); kiraBaris(b); }
-        kemasKaki(); if (fokus) $(fokus)?.focus();
       } else { asal = baharu; sediaIsi = true; lukisIsi(); }
     }, e => maklum(ralat(e), true));
   }
@@ -157,6 +163,17 @@
   $('borang').onclick = e => { if (!('buka' in e.target.dataset)) return; const b = e.target.closest('.kls'); bukaCatatan(b); b.querySelector('[data-c]').focus(); };
   $('kriteria').innerHTML = K.KUNCI.map((k, i) => `<section class="${k}"><h3>${HURUF[k]}. ${K.ASPEK[k]} (${K.PENUH[k]}m)</h3><ul>${K.KRITERIA[k][1].map(([n, m]) => `<li><span>${n}</span><b>${m}</b></li>`).join('')}</ul>${i === K.KUNCI.length - 1 ? `<p><span>Jumlah besar</span><b>${K.BESAR}</b></p>` : ''}</section>`).join('');
   $('b-kriteria').onclick = () => $('d-kriteria').showModal();
+  $('b-kelas').onclick = () => { $('tk-kata').textContent = ''; $('tk-nama').value = ''; $('d-kelas').showModal(); };
+  $('f-kelas').onsubmit = async e => {
+    e.preventDefault(); if (!tet) return;
+    const x = $('tk-nama').value.replace(/\s+/g, ' ').trim().toUpperCase(), k = `${$('tk-tahun').value} ${x}`, kata = t => { $('tk-kata').textContent = t; };
+    if (!/^[A-Z][A-Z0-9 .-]{0,19}$/.test(x)) return kata('Tulis nama kelas sahaja, bermula dengan huruf. Contoh: K atau BESTARI.');
+    if (tet.kelas.some(y => K.nama(y).toUpperCase() === K.nama(k).toUpperCase())) return kata(`${K.nama(k)} sudah ada dalam senarai.`);
+    if (tet.kelas.length >= 80) return kata('Senarai sudah penuh (80 kelas).');
+    $('tk-ok').disabled = true; kata('Menambah...');
+    try { await D.tambahKelas(k); $('d-kelas').close(); maklum(`${K.nama(k)} sudah ditambah dalam borang ${K.tahap(k)}.`); } catch (y) { kata(ralat(y)); }
+    $('tk-ok').disabled = false;
+  };
   $('i-buang').onclick = lukisIsi;
   $('b-kunci').onclick = () => denganPin(() => {});
   $('i-penilai').oninput = () => $('i-penilai').removeAttribute('aria-invalid');
@@ -184,14 +201,16 @@
   addEventListener('beforeunload', e => { if (kotor()) e.preventDefault(); });
 
   // ---------- tetapan ----------
-  let tetKotor = false;
-  function isiTetapan() { if (tetKotor) return; $('s-kelas').value = tet.kelas.map(K.nama).join('\n'); }
+  let tetKotor = false, tetAsas = [];
+  function isiTetapan() { if (tetKotor) return; tetAsas = tet.kelas; $('s-kelas').value = tet.kelas.map(K.nama).join('\n'); }
   $('s-penuh').onclick = () => { $('s-kelas').value = [1, 2, 3, 4, 5, 6].flatMap(t => ['I', 'K', 'P'].map(x => `Tahun ${t} ${x}`)).join('\n'); tetKotor = true; maklum('Semak senarai ini, kemudian tekan Simpan tetapan.'); };
   $('f-tetapan').oninput = () => { tetKotor = true; };
   $('f-tetapan').onsubmit = async e => {
     e.preventDefault();
     // Kelas yang sudah ada kekal dengan ID lamanya, supaya markah lama tidak terputus walaupun ejaannya dikemaskan.
     const sama = new Map(tet.kelas.map(k => [K.nama(k).toUpperCase(), k])), kelas = [...new Map($('s-kelas').value.split('\n').map(x => K.nama(x.replace(/\s+/g, ' ').trim().toUpperCase())).filter(Boolean).map(x => [x.toUpperCase(), sama.get(x.toUpperCase()) || x.replace(/^Tahun /, '')])).values()];
+    // Kelas yang guru tambah semasa pentadbir sedang menyunting tidak boleh hilang.
+    kelas.push(...tet.kelas.filter(k => !tetAsas.includes(k) && !kelas.some(x => K.nama(x).toUpperCase() === K.nama(k).toUpperCase())));
     if (kelas.length > 80) return maklum('Had senarai ialah 80 kelas.');
     const pelik = kelas.find(x => x.includes('/') || x.length > 40);
     if (pelik) return maklum(`Nama kelas "${pelik}" tidak boleh ada tanda / dan mesti 40 aksara ke bawah.`);
@@ -297,6 +316,6 @@
       muatIsi();
       const akhir = await D.tarikhTerkini(kini()).catch(e => { maklum(ralat(e), true); return ''; });
       pilih('minggu', K.tempoh('minggu', akhir || kini()));
-    } else { if (!kotor()) lukisIsi(); lukis(); }
+    } else { lukisKekal(); lukis(); }
   }, e => maklum(ralat(e), true));
 })();
