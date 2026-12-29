@@ -1,11 +1,24 @@
 // Pengiraan sahaja, tiada paparan. Diuji dalam tests/kira.test.mjs.
 (g => {
-  const ASPEK = { bersih: 'Kebersihan', disiplin: 'Disiplin', ceria: 'Keceriaan' }, KUNCI = Object.keys(ASPEK);
+  // Kriteria rasmi sekolah. Kalau ditukar di sini, tukar juga markah penuh dalam firestore.rules.
+  const KRITERIA = {
+    bersih: ['Kebersihan', [['Lantai', 4], ['Susunan Perabot', 4], ['Tingkap', 4], ['Penyapu/Bakul Sampah', 4], ['Luar Bilik Darjah', 4]]],
+    ceria: ['Keceriaan', [['Jadual/P.Kebakaran', 4], ['Sudut Nilam', 4], ['Sudut Mata Pelajaran', 4], ['Motivasi/Doa', 4], ['Hiasan/Kreativiti', 4]]],
+    sahsiah: ['Sahsiah', [['Tutup Suis/Kipas', 5], ['Pergerakan Teratur', 5]]]
+  };
+  const KUNCI = Object.keys(KRITERIA), ASPEK = Object.fromEntries(KUNCI.map(k => [k, KRITERIA[k][0]]));
+  const PENUH = Object.fromEntries(KUNCI.map(k => [k, KRITERIA[k][1].reduce((n, x) => n + x[1], 0)])), BESAR = KUNCI.reduce((n, k) => n + PENUH[k], 0);
   const purata = a => a.reduce((x, y) => x + y, 0) / a.length;
   const bulat = n => Math.round((n + 1e-9) * 10) / 10;
   const jumlah = r => KUNCI.reduce((n, k) => n + r[k], 0);
   const penuh = r => KUNCI.reduce((n, k) => n + r.penuh[k], 0);
   const peratus = r => jumlah(r) / penuh(r) * 100;
+
+  // "2P", "2 P" dan "Tahun 2 P" ialah kelas yang sama. Tahun 1-3 Tahap 1, Tahun 4-6 Tahap 2.
+  const pecah = k => /^(?:tahun\s*)?([1-6])\s*(\D.*)$/i.exec(k);
+  const nama = k => { const m = pecah(k); return m ? `Tahun ${m[1]} ${m[2]}` : k; };
+  const tahap = k => { const m = pecah(k); return m ? `Tahap ${m[1] <= 3 ? 1 : 2}` : 'Kelas lain'; };
+  const markah = pc => String(+(pc * BESAR / 100).toFixed(2));
 
   function ringkas(rekod, kelas = []) {
     const ikut = new Map();
@@ -20,6 +33,8 @@
       lemah: n ? aspek.reduce((a, b) => b.peratus < a.peratus ? b : a) : null,
       tiada: kelas.filter(k => !ikut.has(k)), taksama: new Set(kedudukan.map(x => x.bil)).size > 1 };
   }
+
+  const perTahap = (rekod, kelas = []) => ['Tahap 1', 'Tahap 2', 'Kelas lain'].map(t => ({ tahap: t, ...ringkas(rekod.filter(r => tahap(r.kelas) === t), kelas.filter(k => tahap(k) === t)) })).filter(s => s.kedudukan.length || s.tiada.length);
 
   // Tarikh sebagai teks YYYY-MM-DD, dikira dalam UTC supaya zon masa peranti tidak mengubah hari.
   const d = s => new Date(s + 'T00:00:00Z'), iso = x => x.toISOString().slice(0, 10);
@@ -40,18 +55,19 @@
 
   function csv(rekod) {
     const sel = v => { let s = String(v ?? ''); if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
-    const kepala = ['Tarikh', 'Kelas Terkini', 'Markah Kebersihan', 'Markah Disiplin', 'Markah Keceriaan', 'Markah', 'Peratus Pemantauan', 'Penuh Kebersihan', 'Penuh Disiplin', 'Penuh Keceriaan', 'Rumusan Pemantauan Kelas', 'Laporan Oleh'];
-    return '\ufeff' + [kepala, ...rekod.map(r => [papar(r.tarikh), r.kelas, r.bersih, r.disiplin, r.ceria, jumlah(r), bulat(peratus(r)).toFixed(1) + '%', r.penuh.bersih, r.penuh.disiplin, r.penuh.ceria, r.catatan, r.penilai])]
+    const kepala = ['Tarikh', 'Kelas Terkini', ...KUNCI.map(k => 'Markah ' + ASPEK[k]), 'Markah', 'Peratus Pemantauan', ...KUNCI.map(k => 'Penuh ' + ASPEK[k]), 'Rumusan Pemantauan Kelas', 'Laporan Oleh'];
+    return '\ufeff' + [kepala, ...rekod.map(r => [papar(r.tarikh), nama(r.kelas), ...KUNCI.map(k => r[k]), jumlah(r), bulat(peratus(r)).toFixed(1) + '%', ...KUNCI.map(k => r.penuh[k]), r.catatan, r.penilai])]
       .map(b => b.map(sel).join(',')).join('\r\n');
   }
 
-  function whatsapp(s, p) {
+  function whatsapp(rekod, kelas, p) {
+    const s = ringkas(rekod, kelas);
     if (!s.kedudukan.length) return '';
     return ['*MARKAH KECERIAAN KELAS*', `${papar(p.dari)} hingga ${papar(p.hingga)}`, '',
-      ...s.kedudukan.filter(x => x.no <= 3).map(x => `${x.no}. ${x.kelas} - ${x.purata.toFixed(1)}%`), '',
-      `Purata semua kelas: ${s.purata.toFixed(1)}%`, `Fokus seterusnya: ${s.lemah.nama}`,
-      ...(s.tiada.length ? [`Belum dinilai: ${s.tiada.join(', ')}`] : [])].join('\n');
+      ...perTahap(rekod, kelas).filter(t => t.kedudukan.length).flatMap(t => [`*${t.tahap}*`, ...t.kedudukan.filter(x => x.no <= 3).map(x => `${x.no}. ${nama(x.kelas)} - ${markah(x.purata)}/${BESAR}`), '']),
+      `Purata semua kelas: ${markah(s.purata)}/${BESAR}`, `Fokus seterusnya: ${s.lemah.nama}`,
+      ...(s.tiada.length ? [`Belum dinilai: ${s.tiada.map(nama).join(', ')}`] : [])].join('\n');
   }
 
-  g.KIRA = { ASPEK, KUNCI, jumlah, penuh, peratus, bulat, ringkas, tambah, isnin, papar, tempoh, sebelum, csv, whatsapp };
+  g.KIRA = { KRITERIA, ASPEK, KUNCI, PENUH, BESAR, nama, tahap, markah, perTahap, jumlah, penuh, peratus, bulat, ringkas, tambah, isnin, papar, tempoh, sebelum, csv, whatsapp };
 })(globalThis);

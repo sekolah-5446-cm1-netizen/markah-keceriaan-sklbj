@@ -2,19 +2,19 @@
 (() => {
   const K = window.KONFIG || {};
   const demo = !K.firebase?.projectId;
-  const TETAPAN_ASAL = { kelas: [], penuh: { bersih: 30, disiplin: 30, ceria: 40 } };
+  const TETAPAN_ASAL = { kelas: [] };
   const TETAMU = { id: '', nama: '', peranan: 'tetamu' };
 
   if (demo) {
     const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-    let tetapan = { ...TETAPAN_ASAL, kelas: ['1 CONTOH', '2 CONTOH', '3 CONTOH', '4 CONTOH', '5 CONTOH', '6 CONTOH', 'PRA CONTOH'] };
+    let tetapan = { ...TETAPAN_ASAL, kelas: [1, 2, 3, 4, 5, 6].flatMap(t => ['I', 'K', 'P'].map(x => `${t} ${x}`)) };
     const markah = new Map();
     const isnin = new Date(); isnin.setHours(0, 0, 0, 0); isnin.setDate(isnin.getDate() - (isnin.getDay() + 6) % 7);
-    for (let m = 7; m >= 0; m--) tetapan.kelas.slice(0, 6).forEach((kelas, i) => {
-      if (m === 0 && i === 5) return;
+    for (let m = 7; m >= 0; m--) tetapan.kelas.forEach((kelas, i) => {
+      if (m === 0 && i === 17) return;
       const t = new Date(isnin); t.setDate(t.getDate() - m * 7);
       const g = (a, b) => (i * a + m * b + i * m) % 7;
-      const r = { tarikh: iso(t), kelas, bersih: 29 - g(3, 2), disiplin: 28 - g(2, 5), ceria: 39 - g(4, 3) - (i === 3 ? 6 : 0), penuh: { ...tetapan.penuh }, penilai: 'Guru Contoh', catatan: i === 3 && m === 0 ? 'Sudut bacaan belum disusun.' : '' };
+      const r = { tarikh: iso(t), kelas, bersih: 20 - g(3, 2), ceria: 20 - g(2, 5), sahsiah: 10 - g(4, 3) % 4, penuh: { ...KIRA.PENUH }, penilai: 'Guru Contoh', catatan: i === 3 && m === 0 ? 'Sudut bacaan belum disusun.' : '' };
       markah.set(`${r.tarikh}_${kelas}`, r);
     });
     const dengar = new Set(), siar = () => dengar.forEach(f => f());

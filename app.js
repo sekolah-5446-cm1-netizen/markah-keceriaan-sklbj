@@ -4,6 +4,11 @@
   const kini = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
   const BULAN = ['Januari', 'Februari', 'Mac', 'April', 'Mei', 'Jun', 'Julai', 'Ogos', 'September', 'Oktober', 'November', 'Disember'];
   const PERANAN = { menunggu: 'Tiada peranan', pentadbir: 'Pentadbir' };
+  const HURUF = { bersih: 'A', ceria: 'B', sahsiah: 'C' };
+  const ikon = d => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
+  const TROFI = ikon('<path fill="currentColor" d="M6 3h12v2h3v3a4 4 0 0 1-4 4 5 5 0 0 1-4 3v3h3v2H8v-2h3v-3a5 5 0 0 1-4-3 4 4 0 0 1-4-4V5h3zm0 4H5v1a2 2 0 0 0 1 2zm12 0v3a2 2 0 0 0 1-2V7z"/>');
+  const PINGAT = ikon('<path fill="currentColor" d="M12 2a7 7 0 0 0-5 12v8l5-2 5 2v-8a7 7 0 0 0-5-12zm0 3a4 4 0 1 1 0 8 4 4 0 0 1 0-8z"/>');
+  const PENSEL = ikon('<path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="m4 20 1-5L16 4l4 4L9 19z"/>');
   const INGAT = 'markah-keceriaan-penilai';
 
   let saya = { id: '', peranan: 'tetamu' }, tet = null, rekod = null, jenis = 'minggu', p = null, henti, hentiIsi, hentiPengguna;
@@ -58,28 +63,32 @@
   const beza = n => n === null ? '' : Math.abs(n) < .05 ? '<small>sama</small>' : `<small>${n > 0 ? 'naik' : 'turun'} ${Math.abs(n).toFixed(1)}</small>`;
   function lukis() {
     if (!p || !tet) return;
-    if (!rekod) { $('nombor').innerHTML = ''; for (const id of ['kedudukan', 'aspek', 'trend', 'catatan', 'jadual']) $(id).innerHTML = '<p>Memuatkan...</p>'; $('b-wa').disabled = $('b-csv').disabled = true; return; }
+    if (!rekod) { $('nombor').innerHTML = $('podium').innerHTML = ''; for (const id of ['kedudukan', 'aspek', 'trend', 'catatan', 'jadual']) $(id).innerHTML = '<p>Memuatkan...</p>'; $('b-wa').disabled = $('b-csv').disabled = true; return; }
     const kini_ = dalam(p), s = K.ringkas(kini_, tet.kelas), lama = K.ringkas(dalam(K.sebelum(jenis, p)));
     const dulu = new Map(lama.kedudukan.map(x => [x.kelas, x.purata])), n = s.kedudukan.length;
-    const juara = s.kedudukan.filter(x => x.no === 1).map(x => x.kelas);
+    const ikutTahap = K.perTahap(kini_, tet.kelas), per = `<small>/${K.BESAR}</small>`;
     $('b-wa').disabled = $('b-csv').disabled = !n;
-    $('nombor').innerHTML = [['Kelas teratas', !n ? '-' : juara.length > 2 ? `${juara.length} kelas seri` : juara.join(', ')], ['Purata semua kelas', n ? s.purata.toFixed(1) + '%' : '-'], ['Aspek perlu fokus', n ? s.lemah.nama : '-'], ['Kelas dinilai', tet.kelas.length ? `${tet.kelas.length - s.tiada.length} / ${tet.kelas.length}` : n]]
+    $('nombor').innerHTML = [['Purata semua kelas', n ? `${K.markah(s.purata)} / ${K.BESAR}` : '-'], ['Aspek perlu fokus', n ? s.lemah.nama : '-'], ['Kelas dinilai', tet.kelas.length ? `${tet.kelas.length - s.tiada.length} / ${tet.kelas.length}` : n]]
       .map(([a, b]) => `<div class="kad"><span>${a}</span><b>${esc(b)}</b></div>`).join('');
     const kosong = `<div class="kosong">Tiada markah dalam tempoh ini.</div>`;
-    $('kedudukan').innerHTML = (n ? s.kedudukan.map(x => `<div class="kd"><span class="no${x.no <= 3 ? ' atas' : ''}">${x.no}</span><b>${esc(x.kelas)}</b><span class="pc">${x.purata.toFixed(1)}%${beza(dulu.has(x.kelas) ? x.purata - dulu.get(x.kelas) : null)}</span><div class="bar"><i style="width:${x.purata}%"></i></div></div>`).join('') : kosong)
-      + (n && s.tiada.length ? `<p class="nota"><b>Belum dinilai:</b> ${esc(s.tiada.join(', '))}</p>` : '')
+    const belum = t => t.tiada.length ? `<p class="nota"><b>Belum dinilai:</b> ${esc(t.tiada.map(K.nama).join(', '))}</p>` : '';
+    $('podium').innerHTML = ikutTahap.map(t => `<section class="panel"><h2 class="menang">${TROFI}Senarai Pemenang ${t.tahap}</h2>${t.kedudukan.length ? `<div class="podium">${['Johan', 'Kedua', 'Ketiga'].map((g, i) => {
+      const x = t.kedudukan.filter(y => y.no === i + 1);
+      return `<div class="t${i + 1}"><em>${g}</em>${[TROFI, PINGAT, ''][i]}${x.length ? `<b>${x.map(y => esc(K.nama(y.kelas))).join('<br>')}</b><strong>${K.markah(x[0].purata)} ${per}</strong>` : `<p>${t.kedudukan.length > i ? 'Seri di tempat sebelumnya' : 'Belum ada'}</p>`}</div>`;
+    }).join('')}</div>` : kosong}${belum(t)}</section>`).join('');
+    $('kedudukan').innerHTML = (n ? ikutTahap.filter(t => t.kedudukan.length).map(t => `<h3>${t.tahap}</h3>${t.kedudukan.map(x => `<div class="kd"><span class="no${x.no <= 3 ? ' atas' : ''}">${x.no}</span><b>${esc(K.nama(x.kelas))}</b><span class="pc">${K.markah(x.purata)}${per}${beza(dulu.has(x.kelas) ? (x.purata - dulu.get(x.kelas)) * K.BESAR / 100 : null)}</span><div class="bar"><i style="width:${x.purata}%"></i></div></div>`).join('')}`).join('') : kosong)
       + (s.taksama ? '<p class="nota">Bilangan penilaian tidak sama antara kelas, jadi kedudukan mungkin kurang adil.</p>' : '');
     $('aspek').innerHTML = n ? s.aspek.map(a => `<div class="as"><div><span>${a.nama}</span><span>${a.peratus.toFixed(1)}%</span></div><div class="bar"><i style="width:${a.peratus}%"></i></div></div>`).join('') : kosong;
     const akhir = K.isnin(p.hingga), minggu = [...Array(8)].map((_, i) => K.tempoh('minggu', K.tambah(akhir, (i - 7) * 7))).map(q => [q, K.ringkas(dalam({ dari: q.dari, hingga: q.hingga < p.hingga ? q.hingga : p.hingga })).purata]);
     $('trend').innerHTML = minggu.some(x => x[1] !== null) ? `<div class="graf">${minggu.map(([q, v]) => `<div><span>${v === null ? '-' : Math.round(v)}</span><i style="height:${v === null ? 0 : v * 1.15}px"></i><span>${q.dari.slice(8)}/${q.dari.slice(5, 7)}</span></div>`).join('')}</div>` : kosong;
     const cat = kini_.filter(r => r.catatan).sort((a, b) => b.tarikh.localeCompare(a.tarikh));
     $('p-catatan').hidden = !cat.length;
-    $('catatan').innerHTML = cat.slice(0, 8).map(r => `<p><b>${esc(r.kelas)}</b> <small>${K.papar(r.tarikh)}</small>${esc(r.catatan)}</p>`).join('');
+    $('catatan').innerHTML = cat.slice(0, 8).map(r => `<p><b>${esc(K.nama(r.kelas))}</b> <small>${K.papar(r.tarikh)}</small>${esc(r.catatan)}</p>`).join('');
     const susun = [...kini_].sort((a, b) => b.tarikh.localeCompare(a.tarikh) || a.kelas.localeCompare(b.kelas, 'ms', { numeric: true }));
-    $('jadual').innerHTML = susun.length ? `<div class="gulung"><table><thead><tr><th>Tarikh</th><th>Kelas</th>${K.KUNCI.map(k => `<th class="n">${K.ASPEK[k]}</th>`).join('')}<th class="n">Jumlah</th><th>Penilai</th><th><span hidden>Tindakan</span></th></tr></thead><tbody>${susun.map(r => `<tr><td data-l="Tarikh">${K.papar(r.tarikh)}</td><td data-l="Kelas"><b>${esc(r.kelas)}</b></td>${K.KUNCI.map(k => `<td class="n" data-l="${K.ASPEK[k]}">${r[k]}/${r.penuh[k]}</td>`).join('')}<td class="n" data-l="Jumlah"><b>${K.jumlah(r)}</b>/${K.penuh(r)}</td><td data-l="Penilai">${esc(r.penilai)}</td><td><div class="alat"><button type="button" data-ubah="${r.tarikh}">Ubah</button><button type="button" class="bahaya" data-padam="${esc(r.id)}">Padam</button></div></td></tr>`).join('')}</tbody></table></div>` : kosong;
+    $('jadual').innerHTML = susun.length ? `<div class="gulung"><table><thead><tr><th>Tarikh</th><th>Kelas</th>${K.KUNCI.map(k => `<th class="n">${K.ASPEK[k]}</th>`).join('')}<th class="n">Jumlah</th><th>Penilai</th><th><span hidden>Tindakan</span></th></tr></thead><tbody>${susun.map(r => `<tr><td data-l="Tarikh">${K.papar(r.tarikh)}</td><td data-l="Kelas"><b>${esc(K.nama(r.kelas))}</b></td>${K.KUNCI.map(k => `<td class="n" data-l="${K.ASPEK[k]}">${r[k]}/${r.penuh[k]}</td>`).join('')}<td class="n" data-l="Jumlah"><b>${K.jumlah(r)}</b>/${K.penuh(r)}</td><td data-l="Penilai">${esc(r.penilai)}</td><td><div class="alat"><button type="button" data-ubah="${r.tarikh}">Ubah</button><button type="button" class="bahaya" data-padam="${esc(r.id)}">Padam</button></div></td></tr>`).join('')}</tbody></table></div>` : kosong;
   }
   $('b-wa').onclick = async () => {
-    const teks = K.whatsapp(K.ringkas(dalam(p), tet.kelas), p);
+    const teks = K.whatsapp(dalam(p), tet.kelas, p);
     try { await navigator.clipboard.writeText(teks); maklum('Teks sudah disalin. Tampal dalam WhatsApp.'); } catch { maklum('Browser tidak membenarkan salinan. Cuba dari Chrome atau Safari.'); }
   };
   $('b-csv').onclick = () => {
@@ -90,7 +99,7 @@
   $('jadual').onclick = e => {
     const { ubah, padam } = e.target.dataset;
     if (ubah) { if (kotor()) return maklum('Ada markah yang belum disimpan di Isi markah. Simpan atau buang dahulu.'); denganPin(() => { $('i-tarikh').value = ubah; muatIsi(); location.hash = 'isi'; }); }
-    if (padam) denganPin(() => { akanPadam = padam; const r = rekod?.find(x => x.id === padam); if (!r) return; $('pd-teks').textContent = `${r.kelas}, ${K.papar(r.tarikh)}. Tindakan ini tidak boleh dikembalikan.`; $('d-padam').showModal(); });
+    if (padam) denganPin(() => { akanPadam = padam; const r = rekod?.find(x => x.id === padam); if (!r) return; $('pd-teks').textContent = `${K.nama(r.kelas)}, ${K.papar(r.tarikh)}. Tindakan ini tidak boleh dikembalikan.`; $('d-padam').showModal(); });
   };
   $('pd-ya').onclick = async () => { $('d-padam').close(); try { await D.padamMarkah(akanPadam); maklum('Rekod sudah dipadam.'); } catch (e) { maklum(ralat(e), true); } };
 
@@ -107,10 +116,11 @@
     if (!tet.kelas.length) return void ($('borang').innerHTML = '<div class="kosong">Senarai kelas belum diisi. Pentadbir perlu log masuk dan mengisinya di Tetapan.</div>');
     if (!sediaIsi) return void ($('borang').innerHTML = '<p>Memuatkan...</p>');
     const semua = [...tet.kelas, ...[...asal.keys()].filter(k => !tet.kelas.includes(k))];
-    $('borang').innerHTML = semua.map((kelas, i) => {
-      const r = asal.get(kelas), had = r?.penuh || tet.penuh, tutup = r && !bolehUbah() ? ' disabled' : '';
-      return `<div class="kls" data-kelas="${esc(kelas)}" role="group" aria-label="${esc(kelas)}"><h2>${esc(kelas)}${r ? '<small>Sudah dinilai</small>' : ''}</h2>${K.KUNCI.map(k => `<div><label for="n${i}${k}">${K.ASPEK[k]} /${had[k]}</label><input id="n${i}${k}" data-k="${k}" data-had="${had[k]}" type="number" inputmode="numeric" min="0" max="${had[k]}" step="1" value="${r ? r[k] : ''}"${tutup}></div>`).join('')}<div class="jum"></div><div class="cat"><label for="c${i}">Catatan (jangan tulis nama murid)</label><input id="c${i}" data-c maxlength="300" value="${esc(r?.catatan)}"${tutup}></div></div>`;
-    }).join('');
+    const baris = (kelas, i) => {
+      const r = asal.get(kelas), had = r?.penuh || K.PENUH, tutup = r && !bolehUbah() ? ' disabled' : '', nm = esc(K.nama(kelas));
+      return `<div class="kls" data-kelas="${esc(kelas)}" role="group" aria-label="${nm}"><div><h3>${nm}</h3>${r ? '<small>Sudah dinilai</small>' : ''}${r?.catatan || tutup ? '' : '<button type="button" data-buka>+ Catatan</button>'}</div>${K.KUNCI.map(k => `<input id="n${i}${k}" class="${k}" data-k="${k}" data-had="${had[k]}" aria-label="${K.ASPEK[k]} ${nm}, maksimum ${had[k]}" type="number" inputmode="numeric" min="0" max="${had[k]}" step="1" value="${r ? r[k] : ''}"${tutup}>`).join('')}<div class="jum"></div><div class="cat"${r?.catatan ? '' : ' hidden'}><label for="c${i}">Catatan (jangan tulis nama murid)</label><input id="c${i}" data-c maxlength="300" value="${esc(r?.catatan)}"${tutup}></div></div>`;
+    };
+    $('borang').innerHTML = ['Tahap 1', 'Tahap 2', 'Kelas lain'].map(t => [t, semua.filter(k => K.tahap(k) === t)]).filter(x => x[1].length).map(([t, kk]) => `<section class="panel jad"><h2 class="biru">${PENSEL}Borang Pengisian Markah ${t}</h2><div class="kpl" aria-hidden="true"><span>Nama Kelas</span>${K.KUNCI.map(k => `<span class="${k}"><b>${HURUF[k]}<i>. ${K.ASPEK[k]}</i></b><small>(Max: ${K.PENUH[k]})</small></span>`).join('')}<span>Jumlah</span></div>${kk.map(k => baris(k, semua.indexOf(k))).join('')}</section>`).join('');
     barisIsi().forEach(kiraBaris); kemasKaki();
   }
   function kiraBaris(b) {
@@ -129,8 +139,8 @@
         const isian = barisIsi().filter(berubah).map(b => [b.dataset.kelas, nilai(b)]), fokus = document.activeElement?.id;
         asal = baharu; lukisIsi();
         const terkunci = isian.filter(([k]) => baharu.has(k) && !bolehUbah()).map(([k]) => k);
-        if (terkunci.length) maklum(`${terkunci.join(', ')} baru sahaja dinilai oleh orang lain. Isian anda untuk kelas itu tidak dipakai.`, true);
-        for (const [k, x] of isian) { if (terkunci.includes(k)) continue; const b = barisIsi().find(y => y.dataset.kelas === k); if (!b) continue; K.KUNCI.forEach((a, i) => { b.querySelector(`[data-k=${a}]`).value = x.m[i]; }); b.querySelector('[data-c]').value = x.c; kiraBaris(b); }
+        if (terkunci.length) maklum(`${terkunci.map(K.nama).join(', ')} baru sahaja dinilai oleh orang lain. Isian anda untuk kelas itu tidak dipakai.`, true);
+        for (const [k, x] of isian) { if (terkunci.includes(k)) continue; const b = barisIsi().find(y => y.dataset.kelas === k); if (!b) continue; K.KUNCI.forEach((a, i) => { b.querySelector(`[data-k=${a}]`).value = x.m[i]; }); b.querySelector('[data-c]').value = x.c; if (x.c) bukaCatatan(b); kiraBaris(b); }
         kemasKaki(); if (fokus) $(fokus)?.focus();
       } else { asal = baharu; sediaIsi = true; lukisIsi(); }
     }, e => maklum(ralat(e), true));
@@ -141,6 +151,10 @@
     muatIsi();
   };
   $('borang').oninput = e => { e.target.removeAttribute('aria-invalid'); kiraBaris(e.target.closest('.kls')); kemasKaki(); };
+  function bukaCatatan(b) { b.querySelector('.cat').hidden = false; b.querySelector('[data-buka]')?.remove(); }
+  $('borang').onclick = e => { if (!('buka' in e.target.dataset)) return; const b = e.target.closest('.kls'); bukaCatatan(b); b.querySelector('[data-c]').focus(); };
+  $('kriteria').innerHTML = K.KUNCI.map((k, i) => `<section class="${k}"><h3>${HURUF[k]}. ${K.ASPEK[k]} (${K.PENUH[k]}m)</h3><ul>${K.KRITERIA[k][1].map(([n, m]) => `<li><span>${n}</span><b>${m}</b></li>`).join('')}</ul>${i === K.KUNCI.length - 1 ? `<p><span>Jumlah besar</span><b>${K.BESAR}</b></p>` : ''}</section>`).join('');
+  $('b-kriteria').onclick = () => $('d-kriteria').showModal();
   $('i-buang').onclick = lukisIsi;
   $('b-kunci').onclick = () => denganPin(() => {});
   $('i-penilai').oninput = () => $('i-penilai').removeAttribute('aria-invalid');
@@ -150,7 +164,7 @@
     if (!ubah.length) return maklum('Tiada perubahan untuk disimpan.');
     if (!nama) { $('i-penilai').setAttribute('aria-invalid', true); $('i-penilai').focus(); $('i-status').textContent = 'Isi nama penilai dahulu.'; return; }
     const senarai = ubah.map(b => {
-      const r = { tarikh: tarikhIsi, kelas: b.dataset.kelas, penuh: asal.get(b.dataset.kelas)?.penuh || tet.penuh, penilai: nama, catatan: nilai(b).c };
+      const r = { tarikh: tarikhIsi, kelas: b.dataset.kelas, penuh: asal.get(b.dataset.kelas)?.penuh || K.PENUH, penilai: nama, catatan: nilai(b).c };
       b.querySelectorAll('[data-k]').forEach(i => { const v = i.value.trim(), n = Number(v); if (v === '' || !Number.isInteger(n) || n < 0 || n > +i.dataset.had) { salah.push(i); i.setAttribute('aria-invalid', true); } r[i.dataset.k] = n; });
       return r;
     });
@@ -169,17 +183,19 @@
 
   // ---------- tetapan ----------
   let tetKotor = false;
-  function isiTetapan() { if (tetKotor) return; $('s-kelas').value = tet.kelas.join('\n'); K.KUNCI.forEach(k => { $('s-' + k).value = tet.penuh[k]; }); }
+  function isiTetapan() { if (tetKotor) return; $('s-kelas').value = tet.kelas.map(K.nama).join('\n'); }
+  $('s-penuh').onclick = () => { $('s-kelas').value = [1, 2, 3, 4, 5, 6].flatMap(t => ['I', 'K', 'P'].map(x => `Tahun ${t} ${x}`)).join('\n'); tetKotor = true; maklum('Semak senarai ini, kemudian tekan Simpan tetapan.'); };
   $('f-tetapan').oninput = () => { tetKotor = true; };
   $('f-tetapan').onsubmit = async e => {
     e.preventDefault();
-    const kelas = [...new Set($('s-kelas').value.split('\n').map(x => x.replace(/\s+/g, ' ').trim().toUpperCase()).filter(Boolean))];
+    // Kelas yang sudah ada kekal dengan ID lamanya, supaya markah lama tidak terputus walaupun ejaannya dikemaskan.
+    const sama = new Map(tet.kelas.map(k => [K.nama(k).toUpperCase(), k])), kelas = [...new Map($('s-kelas').value.split('\n').map(x => K.nama(x.replace(/\s+/g, ' ').trim().toUpperCase())).filter(Boolean).map(x => [x.toUpperCase(), sama.get(x.toUpperCase()) || x.replace(/^Tahun /, '')])).values()];
     if (kelas.length > 80) return maklum('Had senarai ialah 80 kelas.');
     const pelik = kelas.find(x => x.includes('/') || x.length > 40);
     if (pelik) return maklum(`Nama kelas "${pelik}" tidak boleh ada tanda / dan mesti 40 aksara ke bawah.`);
-    const penuh = Object.fromEntries(K.KUNCI.map(k => [k, Number($('s-' + k).value)]));
-    if (Object.values(penuh).some(n => !Number.isInteger(n) || n < 1 || n > 100)) return maklum('Markah penuh mesti nombor bulat antara 1 dan 100.');
-    try { await D.simpanTetapan({ kelas, penuh }); tetKotor = false; isiTetapan(); maklum('Tetapan sudah disimpan.'); } catch (x) { maklum(ralat(x), true); }
+    const b = $('s-simpan'); b.disabled = true; b.textContent = 'Menyimpan...';
+    try { await D.simpanTetapan({ kelas }); tetKotor = false; isiTetapan(); maklum(`Tetapan sudah disimpan: ${kelas.length} kelas.`); b.textContent = 'Sudah disimpan'; } catch (x) { maklum(ralat(x), true); b.textContent = 'Simpan tetapan'; }
+    b.disabled = false; setTimeout(() => { b.textContent = 'Simpan tetapan'; }, 3000);
   };
   function lukisPengguna(s) {
     $('pengguna').innerHTML = [...s].sort((a, b) => a.nama.localeCompare(b.nama)).map(u => `<div class="pg"><span><b>${esc(u.nama)}</b><small>${esc(u.emel)}</small></span><select data-id="${esc(u.id)}" aria-label="Peranan ${esc(u.nama)}"${u.id === saya.id ? ' disabled' : ''}>${Object.entries(PERANAN).map(([k, v]) => `<option value="${k}"${k === u.peranan ? ' selected' : ''}>${v}</option>`).join('')}</select></div>`).join('');

@@ -35,11 +35,9 @@ service cloud.firestore {
     }
 
     match /tetapan/umum {
-      function had(n) { return n is int && n >= 1 && n <= 100; }
       function sahTetapan(d) {
-        return cap(d) && d.keys().hasOnly(['kelas', 'penuh', '_oleh', '_masa'])
-          && d.kelas is list && d.kelas.size() <= 80
-          && d.penuh.keys().hasOnly(['bersih', 'disiplin', 'ceria']) && had(d.penuh.bersih) && had(d.penuh.disiplin) && had(d.penuh.ceria);
+        return cap(d) && d.keys().hasOnly(['kelas', '_oleh', '_masa'])
+          && d.kelas is list && d.kelas.size() <= 80;
       }
       allow read: if true;
       allow create, update: if pentadbir() && sahTetapan(request.resource.data);
@@ -56,14 +54,14 @@ service cloud.firestore {
     match /markah/{id} {
       function julat(n, had) { return n is int && n >= 0 && n <= had; }
       function sahMarkah(d) {
-        return cap(d) && d.keys().hasOnly(['tarikh', 'kelas', 'bersih', 'disiplin', 'ceria', 'penuh', 'penilai', 'catatan', '_oleh', '_masa'])
+        return cap(d) && d.keys().hasOnly(['tarikh', 'kelas', 'bersih', 'ceria', 'sahsiah', 'penuh', 'penilai', 'catatan', '_oleh', '_masa'])
           && d.tarikh.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$') && id == d.tarikh + '_' + d.kelas
-          && julat(d.bersih, d.penuh.bersih) && julat(d.disiplin, d.penuh.disiplin) && julat(d.ceria, d.penuh.ceria)
+          && julat(d.bersih, d.penuh.bersih) && julat(d.ceria, d.penuh.ceria) && julat(d.sahsiah, d.penuh.sahsiah)
           && teks(d.penilai, 120) && d.penilai.size() > 0 && teks(d.catatan, 300);
       }
       allow read: if true;
-      allow create: if sahMarkah(request.resource.data) && request.resource.data.kelas in tet().kelas && request.resource.data.penuh == tet().penuh;
-      // Markah lama kekal dengan markah penuh asalnya walaupun tetapan sudah berubah.
+      allow create: if sahMarkah(request.resource.data) && request.resource.data.kelas in tet().kelas && request.resource.data.penuh == {'bersih': 20, 'ceria': 20, 'sahsiah': 10};
+      // Markah lama kekal dengan markah penuh asalnya walaupun kriteria sudah berubah.
       allow update: if bolehUbah() && sahMarkah(request.resource.data) && request.resource.data.penuh == resource.data.penuh;
       allow delete: if bolehUbah();
     }
