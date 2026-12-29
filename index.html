@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="ms"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Markah Keceriaan Kelas, SK LB Johnson</title>
+<meta name="description" content="Markah kebersihan, disiplin dan keceriaan kelas SK LB Johnson.">
+<link rel="icon" href="logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@600;700&family=Inter:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="gaya.css"></head>
+<body>
+<header id="kepala"><div class="isi"><img src="logo.png" alt="Lencana SK LB Johnson" width="64" height="64"><div><b>Markah Keceriaan Kelas</b><span>Sekolah Kebangsaan LB Johnson</span></div>
+<div id="akaun"><span id="akaun-nama"></span><button type="button" id="b-masuk" hidden>Pentadbir</button><button type="button" id="b-keluar" hidden>Log keluar</button></div></div></header>
+<nav id="menu" aria-label="Menu utama"><div class="isi"><a href="#dashboard">Dashboard</a><a href="#isi">Isi markah</a><a href="#rekod">Rekod</a><a href="#tetapan" id="m-tetapan" hidden>Tetapan</a></div></nav>
+<div id="demo" class="isi" hidden><p><b>Mod demo.</b> Semua kelas dan markah di sini ialah data contoh. Ia hilang apabila halaman dimuat semula. PIN demo: 123456.</p></div>
+<main class="isi">
+<p id="makluman" role="status" hidden></p>
+
+<section id="tempoh" class="panel" aria-label="Pilih tempoh" hidden>
+<div class="tab" role="group" aria-label="Jenis tempoh"><button type="button" data-j="minggu">Minggu</button><button type="button" data-j="bulan">Bulan</button><button type="button" data-j="julat">Julat</button></div>
+<div id="langkah"><button type="button" id="t-lepas" aria-label="Tempoh sebelum">&#8249;</button><b id="t-nama"></b><button type="button" id="t-depan" aria-label="Tempoh selepas">&#8250;</button></div>
+<div id="t-julat" hidden><label>Dari <input type="date" id="t-dari"></label><label>Hingga <input type="date" id="t-hingga"></label></div>
+</section>
+
+<div data-v="dashboard" hidden>
+<div id="nombor"></div>
+<div class="dua">
+<section class="panel"><div class="tajuk"><h1>Kedudukan kelas</h1><button type="button" id="b-wa">Salin untuk WhatsApp</button></div><div id="kedudukan"></div></section>
+<div>
+<section class="panel"><h2>Aspek</h2><p>Peratus daripada markah penuh.</p><div id="aspek"></div></section>
+<section class="panel"><h2>Trend 8 minggu</h2><p>Purata semua kelas yang dinilai.</p><div id="trend"></div></section>
+<section class="panel" id="p-catatan"><h2>Catatan penilai</h2><div id="catatan"></div></section>
+</div></div></div>
+
+<div data-v="isi" hidden><form id="f-isi" class="panel" autocomplete="off" novalidate>
+<h1>Isi markah</h1><p>Isi kelas yang dinilai sahaja. Kelas yang dibiarkan kosong tidak dikira.</p>
+<div id="kunci" hidden><span>Kelas yang sudah dinilai dikunci.</span><button type="button" id="b-kunci">Ubah dengan PIN</button></div>
+<div class="medan"><div><label for="i-tarikh">Tarikh</label><input type="date" id="i-tarikh" required></div><div><label for="i-penilai">Nama penilai</label><input id="i-penilai" maxlength="120" autocomplete="name"></div></div>
+<div id="borang"></div>
+<div id="kaki"><p id="i-status" role="status"></p><button type="button" id="i-buang" hidden>Buang perubahan</button><button class="utama" id="i-simpan">Simpan markah</button></div>
+</form></div>
+
+<div data-v="rekod" hidden><section class="panel"><div class="tajuk"><h1>Rekod</h1><button type="button" id="b-csv">Muat turun CSV</button></div><div id="jadual"></div></section></div>
+
+<div data-v="tetapan" hidden><div class="dua">
+<form id="f-tetapan" class="panel"><h1>Tetapan</h1>
+<label for="s-kelas">Senarai kelas</label><textarea id="s-kelas" rows="12" aria-describedby="s-kelas-n"></textarea><small id="s-kelas-n">Satu kelas sebaris, ikut susunan yang anda mahu dalam borang.</small>
+<fieldset><legend>Markah penuh</legend><div class="medan tiga"><div><label for="s-bersih">Kebersihan</label><input type="number" id="s-bersih" min="1" max="100"></div><div><label for="s-disiplin">Disiplin</label><input type="number" id="s-disiplin" min="1" max="100"></div><div><label for="s-ceria">Keceriaan</label><input type="number" id="s-ceria" min="1" max="100"></div></div><small>Rekod lama kekal dengan markah penuh asalnya.</small></fieldset>
+<div class="alat"><button class="utama">Simpan tetapan</button></div></form>
+<div><form id="f-pin" class="panel"><h2>PIN ubah dan padam</h2><p id="pin-status"></p><label for="s-pin">PIN baharu</label><input id="s-pin" autocomplete="off" minlength="6" maxlength="40"><small>Sekurang-kurangnya 6 aksara. PIN lama terus terbatal. PIN tidak boleh dilihat semula, jadi catat dahulu.</small><div class="alat"><button class="utama" id="s-pin-ok">Tetapkan PIN</button></div></form>
+<section class="panel"><h2>Pentadbir</h2><p>Akaun baharu menunggu kelulusan. Pastikan anda kenal orangnya sebelum memberi peranan.</p><div id="pengguna"></div></section></div>
+</div></div>
+</main>
+
+<dialog id="d-masuk" aria-labelledby="mk-tajuk"><form id="f-masuk"><h2 id="mk-tajuk">Log masuk pentadbir</h2><p>Guru tidak perlu log masuk. Ini untuk tetapan kelas dan PIN sahaja.</p>
+<div id="mk-nama-k" hidden><label for="mk-nama">Nama penuh</label><input id="mk-nama" maxlength="120" autocomplete="name"></div>
+<label for="mk-emel">Emel</label><input id="mk-emel" type="email" autocomplete="username"><label for="mk-laluan">Kata laluan</label><input id="mk-laluan" type="password" autocomplete="current-password">
+<p id="mk-kata" role="status"></p><div class="alat"><button class="utama" id="mk-hantar">Log masuk</button><button type="button" id="mk-tukar">Daftar akaun</button><button type="button" id="mk-lupa">Lupa kata laluan</button><button type="button" data-tutup>Tutup</button></div></form></dialog>
+<dialog id="d-pin" aria-labelledby="pin-tajuk"><form id="f-buka"><h2 id="pin-tajuk">Masukkan PIN</h2><p>PIN diperlukan untuk mengubah atau memadam markah yang sudah disimpan.</p><label for="pin">PIN</label><input id="pin" type="password" autocomplete="off" maxlength="40"><p id="pin-kata" role="status"></p><div class="alat"><button class="utama" id="pin-ok">Buka kunci</button><button type="button" data-tutup>Batal</button></div></form></dialog>
+<dialog id="d-padam" aria-labelledby="pd-tajuk"><h2 id="pd-tajuk">Padam rekod ini?</h2><p id="pd-teks"></p><div class="alat"><button type="button" class="bahaya" id="pd-ya">Ya, padam kekal</button><button type="button" data-tutup>Batal</button></div></dialog>
+<script src="konfig.js"></script><script type="module" src="firebase.js"></script><script defer src="kira.js"></script><script defer src="data.js"></script><script defer src="app.js"></script>
+</body></html>

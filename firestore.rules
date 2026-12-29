@@ -1,0 +1,71 @@
+rules_version = '2';
+// Kawalan akses Sistem Markah Keceriaan. Tampal dalam Firebase: Firestore Database > Rules > Publish.
+service cloud.firestore {
+  match /databases/{db}/documents {
+    function akar() { return /databases/$(db)/documents; }
+    function log() { return request.auth != null; }
+    function peranan() { return get(/$(akar())/pengguna/$(request.auth.uid)).data.peranan; }
+    function ada(senarai) { return log() && exists(/$(akar())/pengguna/$(request.auth.uid)) && peranan() in senarai; }
+    function pentadbir() { return ada(['pentadbir']); }
+    // PIN ialah kata laluan satu akaun Firebase khas. Rules semak uid akaun itu, jadi PIN tidak pernah disimpan dalam data atau kod.
+    function pin() { return log() && exists(/$(akar())/tetapan/pin) && get(/$(akar())/tetapan/pin).data.uid == request.auth.uid; }
+    function bolehUbah() { return pin() || pentadbir(); }
+    function tet() { return get(/$(akar())/tetapan/umum).data; }
+    function cap(d) { return d._oleh == (log() ? request.auth.uid : 'tetamu') && d._masa == request.time; }
+    function teks(s, n) { return s is string && s.size() <= n; }
+
+    // Akaun pertama menjadi pentadbir. Akaun lain menunggu kelulusan.
+    match /sistem/mula {
+      allow get: if log();
+      allow create: if log() && request.resource.data.keys().hasOnly(['uid']) && request.resource.data.uid == request.auth.uid
+        && getAfter(/$(akar())/pengguna/$(request.auth.uid)).data.peranan == 'pentadbir';
+    }
+    match /pengguna/{uid} {
+      allow get: if log() && request.auth.uid == uid || pentadbir();
+      allow list: if pentadbir();
+      allow create: if log() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['nama', 'emel', 'peranan', 'didaftar'])
+        && teks(request.resource.data.nama, 120) && request.resource.data.nama.size() > 0
+        && request.resource.data.emel == request.auth.token.email && request.resource.data.didaftar == request.time
+        && (request.resource.data.peranan == 'menunggu'
+          || request.resource.data.peranan == 'pentadbir' && !exists(/$(akar())/sistem/mula) && getAfter(/$(akar())/sistem/mula).data.uid == uid);
+      // Pentadbir tidak boleh menukar peranan sendiri, jadi sentiasa ada seorang pentadbir.
+      allow update: if pentadbir() && request.auth.uid != uid && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['peranan'])
+        && request.resource.data.peranan in ['menunggu', 'pentadbir'];
+    }
+
+    match /tetapan/umum {
+      function had(n) { return n is int && n >= 1 && n <= 100; }
+      function sahTetapan(d) {
+        return cap(d) && d.keys().hasOnly(['kelas', 'penuh', '_oleh', '_masa'])
+          && d.kelas is list && d.kelas.size() <= 80
+          && d.penuh.keys().hasOnly(['bersih', 'disiplin', 'ceria']) && had(d.penuh.bersih) && had(d.penuh.disiplin) && had(d.penuh.ceria);
+      }
+      allow read: if true;
+      allow create, update: if pentadbir() && sahTetapan(request.resource.data);
+    }
+
+    match /tetapan/pin {
+      allow read: if true;
+      allow create, update: if pentadbir() && cap(request.resource.data) && request.resource.data.keys().hasOnly(['uid', 'emel', '_oleh', '_masa'])
+        && teks(request.resource.data.uid, 128) && teks(request.resource.data.emel, 200);
+    }
+
+    // Mengisi markah baharu terbuka kepada sesiapa yang ada link. Mengubah dan memadam perlukan PIN atau login pentadbir.
+    // ID = tarikh_KELAS, jadi satu kelas hanya ada satu markah bagi setiap tarikh.
+    match /markah/{id} {
+      function julat(n, had) { return n is int && n >= 0 && n <= had; }
+      function sahMarkah(d) {
+        return cap(d) && d.keys().hasOnly(['tarikh', 'kelas', 'bersih', 'disiplin', 'ceria', 'penuh', 'penilai', 'catatan', '_oleh', '_masa'])
+          && d.tarikh.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$') && id == d.tarikh + '_' + d.kelas
+          && julat(d.bersih, d.penuh.bersih) && julat(d.disiplin, d.penuh.disiplin) && julat(d.ceria, d.penuh.ceria)
+          && teks(d.penilai, 120) && d.penilai.size() > 0 && teks(d.catatan, 300);
+      }
+      allow read: if true;
+      allow create: if sahMarkah(request.resource.data) && request.resource.data.kelas in tet().kelas && request.resource.data.penuh == tet().penuh;
+      // Markah lama kekal dengan markah penuh asalnya walaupun tetapan sudah berubah.
+      allow update: if bolehUbah() && sahMarkah(request.resource.data) && request.resource.data.penuh == resource.data.penuh;
+      allow delete: if bolehUbah();
+    }
+  }
+}
